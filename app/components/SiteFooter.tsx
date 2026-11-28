@@ -3,6 +3,7 @@ import type { TransitionTarget } from "../motion/transitionCoordinator";
 import { useTransitionLink } from "./GlobalShell";
 import { GearMark } from "./marks/GearMark";
 import { CcdvPixelMark } from "./marks/CcdvPixelMark";
+import { SocialIcons } from "./marks/SocialIcons";
 
 /* Identical on Home, Studio, Work and Services — the Studio-era coordinate
    match against footer.svg (gear at y53.2, text rows at +59.74/77.74/95.74/
@@ -76,6 +77,9 @@ export function SiteFooter() {
           </div>
         ))}
       </div>
+
+      {/* G7: Instagram and LinkedIn; last track on desktop, under the links on phones */}
+      <SocialIcons className="footer__social" />
     </footer>
   );
 }

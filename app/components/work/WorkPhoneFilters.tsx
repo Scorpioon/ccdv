@@ -1,21 +1,18 @@
 import { useId, useState } from "react";
-import { GearMark } from "../marks/GearMark";
 import { WorkFilterLists } from "./WorkFilterLists";
 
-/* N4 P-J (OPERATOR, WORK V3_responsive / _responsive2): under the head, the
-   gray `Filtros` bar (N4 P-K: was the `Work` heading; the h1 is the head's
-   card now) whose ∧ folds the controls below it (open on arrival), the
-   `[ Featured ] | [ All works ]` switch, then the Year and Category lists,
-   full width (WorkFilterLists, shared with the rail). N4 P-K: the switch is
-   two toggle buttons (aria-pressed, controlling the list) that set the list
-   and let WorkWorkspace replace the URL; the pressed half is the view shown.
-   The panel stays mounted and folds by grid rows (CSS); closed it is inert.
-   A filter chosen on Featured opens All works (WorkWorkspace).
+/* N4 P-J (OPERATOR, WORK V3_responsive / _responsive2): under the head, one
+   row of three buttons: `[ Featured ]`, `[ All works ]` and `[ Filters ]`
+   (W1: was Filtros as a bar under the switch). The first two are toggle
+   buttons (aria-pressed, controlling the list) that set the list and let
+   WorkWorkspace replace the URL; the pressed one is the view shown. The third
+   (aria-expanded, a fold ∧) folds the Year and Category lists below it, which
+   start closed (W1). The panel stays mounted and folds by grid rows (CSS);
+   closed it is inert. A filter chosen on Featured opens All works
+   (WorkWorkspace). The Filters button is the gray one (CSS, .wv3p).
    N6 R1 B1-B3: the controls are gray with an ink border (CSS, .wv3p); the
-   filter heads fold their options and the options lose their brackets; both
-   R3 S9: the switch sits above the Filtros bar, outside the folding panel, so it
-   stays in view when the controls are folded.
-   come from the `collapsible` prop of WorkFilterLists, passed only here. */
+   filter heads fold their options and the options lose their brackets.
+   The lists come from the `collapsible` prop of WorkFilterLists, passed only here. */
 
 export function WorkPhoneFilters({
   list,
@@ -32,7 +29,7 @@ export function WorkPhoneFilters({
   onYear: (value: string | null) => void;
   onCategory: (value: string | null) => void;
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   const panelId = useId();
 
   return (
@@ -56,21 +53,19 @@ export function WorkPhoneFilters({
         >
           [ All works ]
         </button>
+        <button
+          type="button"
+          className="wv3p-switch__item wv3p-switch__item--filters"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((value) => !value)}
+        >
+          [ Filters ]
+          <span className="wv3p-fold" aria-hidden="true">
+            ∧
+          </span>
+        </button>
       </div>
-
-      <button
-        type="button"
-        className="wv3p-bar wv3p-title__toggle"
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <GearMark className="wv3p-bar__gear" fill="#1A1A1A" dotFill="#D9D9D9" />
-        Filtros
-        <span className="wv3p-fold" aria-hidden="true">
-          ∧
-        </span>
-      </button>
 
       <div className="wv3p-controls__panel" id={panelId} data-open={open ? "" : undefined} inert={!open}>
         <div className="wv3p-controls__inner">

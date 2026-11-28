@@ -5,13 +5,14 @@ import { ARCHIVE_GROUP_YEARS, DEFAULT_OPEN_YEAR, FUTURE_YEARS, type ArchiveRow }
 /* N4 P-J (OPERATOR, WORK V3_responsive2 y764..2108): All works on phones and
    tablets. Between two rules, the full-width `All works` label; then one
    group per year, in the archive's order (2027 first, dimmed as on desktop):
-   the year's white box with its trailing rule, between two rules, then its
-   cards (WorkArchiveCard). Every group carries its year (the artboard's first
-   group has none; read as an omission). The filters are the archive's.
+   the year's white box, then its cards (WorkArchiveCard). Every group carries
+   its year (the artboard's first group has none; read as an omission). The
+   filters are the archive's.
    N4 P-K: the year boxes stay white; the label box is gray (CSS).
    N6 R1 B2: each year's box is a disclosure with a rotating v; its cards fold
    under it. R3 S9: only DEFAULT_OPEN_YEAR (2026) starts open; 2027 (FUTURE_YEARS) stays
-   dimmed but its toggle works like any other. The box's trailing rule is gone. */
+   dimmed but its toggle works like any other. W3 (OPERATOR): the year head has
+   no rules above or below the box (CSS). */
 
 function YearGroup({ year, rows }: { year: string; rows: ArchiveRow[] }) {
   const future = FUTURE_YEARS.includes(year);

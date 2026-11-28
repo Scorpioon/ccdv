@@ -108,6 +108,20 @@ export function writeEllipse(el: SVGEllipseElement | null, g: ReturnType<typeof 
 export function axisLine(v: Vec3, cx: number, cy: number, half: number) {
   return { x1: cx - half * v[0], y1: cy - half * v[1], x2: cx + half * v[0], y2: cy + half * v[1] };
 }
+/* R4 T1: a diameter that always ends ON the circle. axisLine scales by the projected
+   vector's length (< 1 when the axis tilts toward the viewer), so a tilted axis fell
+   short of the outer circle. rimLine keeps only the projected DIRECTION (v.x, v.y
+   normalised) and runs it to the radius r about (cx, cy). When the axis points
+   straight at the viewer (projected length < 1e-3) the direction is undefined, so
+   the previous one is kept (`last`, written back each call; start it at [1, 0]). */
+export function rimLine(v: Vec3, cx: number, cy: number, r: number, last: [number, number]) {
+  const len = Math.hypot(v[0], v[1]);
+  if (len >= 1e-3) {
+    last[0] = v[0] / len;
+    last[1] = v[1] / len;
+  }
+  return { x1: cx - r * last[0], y1: cy - r * last[1], x2: cx + r * last[0], y2: cy + r * last[1] };
+}
 export function writeLine(el: SVGLineElement | null, g: ReturnType<typeof axisLine>) {
   if (!el) return;
   el.setAttribute("x1", g.x1.toFixed(2));
@@ -129,6 +143,53 @@ export interface SphereMotion {
       parent can give the sphere a light impulse, e.g. when a slot is switched.
       A no-op under reduced motion. */
   control?: MutableRefObject<SphereControl | null>;
+  /** R4 T3 (compass): when not dragging, the drag rotation decays back to the
+      identity (the drawing's rest pose, north at the top right) over ~0.6 s,
+      starting 300 ms after the last release / key / kick. Idle wobble and any
+      hover tilt the caller adds stay. Reduced motion: a release snaps to north. */
+  home?: boolean;
+}
+
+/* R4 T3: turn `m` back toward the identity by the fraction f (0..1) of its remaining
+   angle, about its own axis (axis-angle; the identity when it is already within 1e-3
+   rad). Used by the `home` option: the compass settles back to north. */
+export function settleToIdentity(m: Mat3, f: number): Mat3 {
+  const cos = Math.min(1, Math.max(-1, (m[0] + m[4] + m[8] - 1) / 2));
+  const theta = Math.acos(cos);
+  if (theta < 1e-3) return IDENT;
+  let ax = m[7] - m[5];
+  let ay = m[2] - m[6];
+  let az = m[3] - m[1];
+  const sn = Math.hypot(ax, ay, az);
+  if (sn < 1e-6) {
+    /* theta ~ pi: the axis is in the symmetric part */
+    ax = Math.sqrt(Math.max(0, (m[0] + 1) / 2));
+    ay = Math.sqrt(Math.max(0, (m[4] + 1) / 2));
+    az = Math.sqrt(Math.max(0, (m[8] + 1) / 2));
+    if (ax >= ay && ax >= az) {
+      if (m[1] < 0) ay = -ay;
+      if (m[2] < 0) az = -az;
+    } else if (ay >= az) {
+      if (m[1] < 0) ax = -ax;
+      if (m[5] < 0) az = -az;
+    } else {
+      if (m[2] < 0) ax = -ax;
+      if (m[5] < 0) ay = -ay;
+    }
+  }
+  const n = Math.hypot(ax, ay, az) || 1;
+  ax /= n;
+  ay /= n;
+  az /= n;
+  const t = theta * (1 - f);
+  const c = Math.cos(t);
+  const s = Math.sin(t);
+  const k = 1 - c;
+  return [
+    c + ax * ax * k, ax * ay * k - az * s, ax * az * k + ay * s,
+    ay * ax * k + az * s, c + ay * ay * k, ay * az * k - ax * s,
+    az * ax * k - ay * s, az * ay * k + ax * s, c + az * az * k,
+  ];
 }
 
 export interface SphereControl {
@@ -168,6 +229,7 @@ export function useSphereMotion(ref: RefObject<Element | null>, options: SphereM
     let lx = 0;
     let ly = 0;
     let lt = 0;
+    let interactAt = 0; // R4 T3: performance.now() of the last release / key / kick
 
     const draw = () => latest.current.draw(drag, reduced ? 0 : clock);
     const turn = (rx: number, ry: number) => {
@@ -181,6 +243,10 @@ export function useSphereMotion(ref: RefObject<Element | null>, options: SphereM
         turn(spin[0] * dt, spin[1] * dt);
         const k = Math.exp(-3 * dt);
         spin = [spin[0] * k, spin[1] * k];
+      }
+      /* R4 T3: settle back north, 300 ms after the last interaction, ~0.6 s to rest */
+      if (latest.current.home && !dragging && now - interactAt >= 300) {
+        drag = settleToIdentity(drag, 1 - Math.exp(-dt / 0.2));
       }
       draw();
       frame = requestAnimationFrame(tick);
@@ -258,6 +324,11 @@ export function useSphereMotion(ref: RefObject<Element | null>, options: SphereM
       const speed = Math.hypot(spin[0], spin[1]);
       if (reduced || e.timeStamp - lt > 80) spin = [0, 0];
       else if (speed > 8) spin = [(spin[0] * 8) / speed, (spin[1] * 8) / speed];
+      interactAt = performance.now();
+      if (reduced && latest.current.home) {
+        drag = IDENT; // static at north
+        draw();
+      }
     };
     const onKey = (event: Event) => {
       const e = event as KeyboardEvent;
@@ -270,6 +341,7 @@ export function useSphereMotion(ref: RefObject<Element | null>, options: SphereM
       if (!step) return;
       e.preventDefault();
       turn(step[0], step[1]);
+      interactAt = performance.now();
       if (!frame) draw();
     };
     const control = latest.current.control;
@@ -278,6 +350,7 @@ export function useSphereMotion(ref: RefObject<Element | null>, options: SphereM
         kick: (sx, sy) => {
           if (reduced) return;
           spin = [spin[0] + sx, spin[1] + sy];
+          interactAt = performance.now();
         },
       };
     }
@@ -310,7 +383,6 @@ export function useSphereMotion(ref: RefObject<Element | null>, options: SphereM
 const CX = 194.585;
 const CY = 379.587;
 const R = 163.897;
-const AXIS_HALF = 164.413;
 const DASH = "5.5 6.5"; // round caps add ~1 -> about the source's 6.5 on / 5.5 off
 
 const RINGS: { n0: Vec3 }[] = [{ n0: [0, 0.784, 0.62] }, { n0: [0.472, 0.852, 0.226] }];
@@ -322,6 +394,8 @@ export function StudioMobileOrbit({ className }: { className?: string }) {
   const ellipseRefs = useRef<(SVGEllipseElement | null)[]>([]);
   const axisRefs = useRef<(SVGLineElement | null)[]>([]);
   const shown = useRef(false);
+  /* R4 T1: last screen direction of each solid axis (kept when it points at the viewer) */
+  const axisDir = useRef<[number, number][]>([[0, 1], [1, 0]]);
 
   const show = (motion: boolean) => {
     shown.current = motion;
@@ -339,8 +413,9 @@ export function StudioMobileOrbit({ className }: { className?: string }) {
         writeEllipse(ellipseRefs.current[i], ringEllipse(apply(m, ring.n0), CX, CY, R));
         ellipseRefs.current[i]?.setAttribute("stroke-dashoffset", (clock * (i ? -4.5 : 6)).toFixed(2));
       });
-      writeLine(axisRefs.current[0], axisLine(apply(m, [0, 1, 0]), 195.102, CY, AXIS_HALF));
-      writeLine(axisRefs.current[1], axisLine(apply(m, [1, 0, 0]), CX, 379.889, AXIS_HALF));
+      /* R4 T1: both solid axes end on the outer circle at every pose */
+      writeLine(axisRefs.current[0], rimLine(apply(m, [0, 1, 0]), CX, CY, R, axisDir.current[0]));
+      writeLine(axisRefs.current[1], rimLine(apply(m, [1, 0, 0]), CX, CY, R, axisDir.current[1]));
     },
     rest: () => {
       show(false);

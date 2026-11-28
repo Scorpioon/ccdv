@@ -593,7 +593,7 @@ export function VoxelRain({
 
   const ink = tone === "card" ? "var(--ccdv-panel)" : "var(--ccdv-red)";
   return (
-    <svg ref={svgRef} className={`sv-vx sv-vx--${tone}${className ? ` ${className}` : ""}`} viewBox={viewBox} fill="none" aria-hidden="true" focusable="false">
+    <svg data-illo="" ref={svgRef} className={`sv-vx sv-vx--${tone}${className ? ` ${className}` : ""}`} viewBox={viewBox} fill="none" aria-hidden="true" focusable="false">
       <defs>
         <g id={`${id}-ink`}>
           <path d={CUBE_HEX} fill="var(--ccdv-ink)" stroke={ink} />

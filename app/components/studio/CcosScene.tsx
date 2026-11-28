@@ -76,6 +76,7 @@ export function CcosGraph({ decorative = false }: { decorative?: boolean } = {})
     <svg
       className="cg"
       data-scene
+      data-illo=""
       viewBox="994 3114.18 386 417.892"
       preserveAspectRatio="xMidYMid slice"
       fill="none"
@@ -108,7 +109,7 @@ export function CcosGraph({ decorative = false }: { decorative?: boolean } = {})
 export function CcosScene({ reduced }: { reduced: boolean }) {
   const markId = `ccm-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
-    <section className="cs step" aria-labelledby="ccos-title" data-scene>
+    <section className="cs step" aria-labelledby="ccos-title" data-scene data-module>
       <div className="cs__head" data-spawn style={index(0)}>
         <CcosHexMark id={markId} />
         <h2 className="cs__title" id="ccos-title">

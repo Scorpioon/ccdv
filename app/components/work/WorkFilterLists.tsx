@@ -10,9 +10,10 @@ import { V3_ARCHIVE_CATEGORIES, V3_YEARS, hasRows } from "../../data/workProject
    rows is drawn but inert.
    N6 R1 B2/B3 (phones and tablets only, the `collapsible` prop, passed by
    WorkPhoneFilters and never by the desktop rail): each head is a disclosure
-   (aria-expanded, a rotating v) that folds its options, closed by default;
-   the options lose their brackets. A head there does not clear its list; a
-   pressed option still clears itself when chosen again. */
+   (aria-expanded, a rotating v) that folds its options, closed by default.
+   A head there does not clear its list; a pressed option still clears itself
+   when chosen again. W5 (OPERATOR): the options carry no brackets on any
+   width (the heads keep theirs); a pick in a disclosure closes its box. */
 
 export function WorkFilterLists({
   year,
@@ -45,13 +46,11 @@ export function WorkFilterLists({
     );
   };
 
-  const entry = (field: "year" | "category", value: string) => {
-    const bracketed = field === "year" ? `[ ${value} ]` : value === "WEBSITE" ? `[${value}]` : `[ ${value} ]`;
-    const text = collapsible ? value : bracketed;
+  const entry = (field: "year" | "category", value: string, onPick?: () => void) => {
     if (!hasRows(field, value)) {
       return (
         <span className="wv3-side__item" aria-disabled="true">
-          {text}
+          {value}
         </span>
       );
     }
@@ -62,9 +61,12 @@ export function WorkFilterLists({
         type="button"
         className="wv3-side__item"
         aria-pressed={active}
-        onClick={() => set(active ? null : value)}
+        onClick={() => {
+          onPick?.();
+          set(active ? null : value);
+        }}
       >
-        {text}
+        {value}
       </button>
     );
   };
@@ -99,7 +101,7 @@ export function WorkFilterLists({
           <div className="wv3p-disclosure__inner">
             <ul className="wv3-side__list" aria-label={label}>
               {values.map((value) => (
-                <li key={value}>{entry(field, value)}</li>
+                <li key={value}>{entry(field, value, () => setOpen(false))}</li>
               ))}
             </ul>
           </div>

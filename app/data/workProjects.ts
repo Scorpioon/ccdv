@@ -10,6 +10,7 @@ import adgPhoneMediapro from "../assets/work/v3/adg-phone-mediapro.webp";
 import adgPhoneStamp from "../assets/work/v3/adg-phone-stamp.webp";
 import adgPhoneRoute from "../assets/work/v3/adg-phone-route.webp";
 import adgSpecimenTt from "../assets/work/v3/adg-specimen-tt.svg";
+import type { TransitionTarget } from "../motion/transitionCoordinator";
 
 /* Shared Work / Workcase project registry (MTG02): the six registry projects
    Workcase reads (id, name, tag, canonical typeFilter, year). MTG02 CORR01:
@@ -150,7 +151,7 @@ export interface ArchiveRow {
   /** N3 C1: the project's live site, only where the OPERATOR gave its URL */
   liveUrl?: string;
   /** N4: an on-site page that explains the project (the `[↗]` glyph and the preview's "See in Products"); CC.OS rows -> /products/ccos */
-  explainerHref?: string;
+  explainerHref?: TransitionTarget;
 }
 
 const archiveRow = (
@@ -163,7 +164,7 @@ const archiveRow = (
   glyph: ArchiveGlyph,
   projectId?: string,
   liveUrl?: string,
-  explainerHref?: string,
+  explainerHref?: TransitionTarget,
 ): ArchiveRow => ({ id, year, category, responsibility, name, client, glyph, projectId, liveUrl, explainerHref });
 
 export const ARCHIVE_ROWS: ArchiveRow[] = [

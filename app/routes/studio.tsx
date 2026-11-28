@@ -80,7 +80,7 @@ export default function Studio() {
         <StudioCover />
 
         <span className="pin-snap" aria-hidden="true" />
-        <section className="studio-approach" aria-labelledby="studio-approach-title" ref={approachRef}>
+        <section className="studio-approach" data-module aria-labelledby="studio-approach-title" ref={approachRef}>
           <ApproachPanel reduced={reduced} titleId="studio-approach-title" />
         </section>
 

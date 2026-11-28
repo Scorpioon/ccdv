@@ -2,8 +2,7 @@ import { useRef } from "react";
 import { SiteFooter } from "../components/SiteFooter";
 import { ServicesCover } from "../components/services/ServicesCover";
 import { ServiceIndex } from "../components/services/ServiceIndex";
-import { WorkWithScene } from "../components/services/WorkWithScene";
-import { FormationScene } from "../components/services/FormationScene";
+import { WorkshopsScene } from "../components/services/WorkshopsScene";
 import { useMotionPolicy } from "../motion/reducedMotion";
 import { useCoverStage, useSceneReveal } from "../motion/studioMotion";
 import { useBoundaryNav, useNavIdle, usePinTop } from "../motion/routeNav";
@@ -12,7 +11,7 @@ import { useStepScroll } from "../motion/stepScroll";
 export function meta() {
   return [
     { title: "CCDV — Services" },
-    { name: "description", content: "CCDV services: UX & information architecture, development, motion and formation." },
+    { name: "description", content: "CCDV services: UX & information architecture, development, motion and workshops." },
   ];
 }
 
@@ -25,9 +24,10 @@ export function meta() {
      Index's top edge, as Studio A3)
      S1  red cover       identity lockup, Whatis\\, Arrow Trace           .sv-cv
      S2  black index     categories + voxel face left, editorial right    .sv-ix
-     S3  red Work with   joined chip, copy, three animated cards          .sv-ww
-     S4  red Formation   title, copy, cube formation, four cards          .sv-fm
+     S3  red Workshops   title, copy, four chips, voxel card (R4 S2)       .sv-ws
      footer
+   (R4: Work with CCDV is unmounted, its component kept for reuse; the
+   Formation scene is replaced by Workshops, FormationScene kept unmounted.)
 
    R1 CORR01 (SERVICES_v2): S2 is the 15-state voxel index, S3 the Diagnose /
    intelligence / modular cards, S4 the Formation scene (it replaces R1's Next
@@ -48,7 +48,7 @@ export default function Services() {
   useBoundaryNav(rootRef, indexRef, ".masthead--services", ".cmh");
   useNavIdle(rootRef);
   usePinTop(indexRef, redRef);
-  // A3: one gesture, one rise; stops at the markers and the Formation scene
+  // A3: one gesture, one rise; stops at the markers and the Workshops scene
   useStepScroll(rootRef, ".pin-snap, .step:not(.step--phone)", reduced);
 
   return (
@@ -63,14 +63,13 @@ export default function Services() {
         <ServicesCover reduced={reduced} />
 
         <span className="pin-snap" aria-hidden="true" />
-        <section className="sv-index" aria-labelledby="services-index-title" ref={indexRef}>
+        <section className="sv-index" aria-labelledby="services-index-title" data-module="services-index" ref={indexRef}>
           <ServiceIndex reduced={reduced} titleId="services-index-title" />
         </section>
 
         <span className="pin-snap" aria-hidden="true" />
         <div className="sv-red sv-grid" ref={redRef}>
-          <WorkWithScene reduced={reduced} />
-          <FormationScene reduced={reduced} />
+          <WorkshopsScene reduced={reduced} />
         </div>
       </main>
 

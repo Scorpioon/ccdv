@@ -210,7 +210,7 @@ export function JoinedChip({ id, className, children }: { id: string; className?
    mobile drawing is the same size). The gradient stops are the original's. */
 export function CcosHexMark({ id }: { id: string }) {
   return (
-    <svg data-illo="" className="cs__mark" viewBox="680.494 2809 83.951 96.94" aria-hidden="true" focusable="false">
+    <svg data-illo="" data-illo-keep="" className="cs__mark" viewBox="680.494 2809 83.951 96.94" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={id} x1="722.47" y1="2832.27" x2="722.47" y2="2882.67" gradientUnits="userSpaceOnUse">
           <stop stopColor="#F2F2F2" />

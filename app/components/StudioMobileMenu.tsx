@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { KeyboardEvent } from "react";
 import { Link, useLocation } from "react-router";
 import type { TransitionTarget } from "../motion/transitionCoordinator";
@@ -27,7 +27,7 @@ const ROUTES: { label: string; to: TransitionTarget }[] = [
   { label: "[Contact]", to: "/contact" },
 ];
 
-const SYSTEMS: { label: string; to: string }[] = [
+const SYSTEMS: { label: string; to: TransitionTarget }[] = [
   { label: "CC.OS", to: "/products/ccos" },
 ];
 
@@ -43,11 +43,42 @@ const LEGAL: { label: string; href?: string }[] = [
 const LIGHT = "#F2F2F2";
 const INK = "#141414";
 
+/* G5: the open state lives at module level, so the cover's gear (CoverMasthead)
+   can flip this menu and read whether it is open. One menu is mounted per page. */
+export const SITE_MENU_ID = "site-menu";
+let siteMenuOpen = false;
+let siteMenuOpener: HTMLElement | null = null;
+const siteMenuListeners = new Set<() => void>();
+
+function setSiteMenu(next: boolean) {
+  if (next === siteMenuOpen) return;
+  siteMenuOpen = next;
+  siteMenuListeners.forEach((listener) => listener());
+}
+
+function subscribeSiteMenu(listener: () => void) {
+  siteMenuListeners.add(listener);
+  return () => {
+    siteMenuListeners.delete(listener);
+  };
+}
+
+/* `opener` is the gear that was pressed; focus returns to it when the menu closes */
+export function toggleSiteMenu(opener?: HTMLElement | null) {
+  if (!siteMenuOpen) siteMenuOpener = opener ?? null;
+  setSiteMenu(!siteMenuOpen);
+}
+
+export function useSiteMenuOpen(): boolean {
+  return useSyncExternalStore(subscribeSiteMenu, () => siteMenuOpen, () => false);
+}
+
 /* Services R1: `current` marks another route as the page (default /studio, so
    Studio renders exactly as before). */
 export function StudioMobileMenu({ current: currentRoute = "/studio" }: { current?: string } = {}) {
-  const [open, setOpen] = useState(false);
-  const panelId = useId();
+  const open = useSiteMenuOpen();
+  const setOpen = setSiteMenu;
+  const panelId = SITE_MENU_ID;
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const wasOpen = useRef(false);
@@ -61,7 +92,7 @@ export function StudioMobileMenu({ current: currentRoute = "/studio" }: { curren
     if (open) {
       panelRef.current?.querySelector<HTMLElement>("a[href]")?.focus();
     } else if (wasOpen.current && !closedByRoute.current) {
-      toggleRef.current?.focus();
+      (siteMenuOpener ?? toggleRef.current)?.focus();
     }
     wasOpen.current = open;
     closedByRoute.current = false;
@@ -128,7 +159,7 @@ export function StudioMobileMenu({ current: currentRoute = "/studio" }: { curren
           aria-expanded={open}
           aria-controls={panelId}
           aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((current) => !current)}
+          onClick={() => toggleSiteMenu(toggleRef.current)}
         >
           <GearMark className="smm__gear" fill={ink} dotFill={ground} />
         </button>
@@ -184,7 +215,7 @@ export function StudioMobileMenu({ current: currentRoute = "/studio" }: { curren
           <ul className="smm__systems">
             {SYSTEMS.map(({ label, to }) => (
               <li key={to}>
-                <Link className="smm__system" to={to} onClick={close}>
+                <Link className="smm__system" {...link(to, { onNavigate: close })}>
                   <ProductsCcosIcon className="smm__system-icon" />
                   <span>{label}</span>
                 </Link>

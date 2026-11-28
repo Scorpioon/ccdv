@@ -38,12 +38,12 @@ import {
        Archive  (0, 1)  ->  case (1, 1)
    down to the archive, right into a case. The URL follows every move, so
    links, Back / Forward and a reload land on the same view. The workspace
-   fills the screen with the artboard's margins (51.2 around, the rail 185,
-   the content from 260.2), the unit set by the screen's height.
+   fills the screen with the artboard's margins (51.2 around, the rail 216,
+   the content from 291.2), the unit set by the screen's height.
    Phones / tablets (N4 P-J, OPERATOR: WORK V3_responsive / _responsive2):
    their own layout, one natively scrolling page — the M1 menu bar and the
-   `CCDV:WORK` card (WorkPhoneHead), the `Filtros` bar, the Featured / All
-   works switch and the filters (WorkPhoneFilters), then either Featured
+   WORK card (WorkPhoneHead), the Featured / All works / Filters row and the
+   filters (WorkPhoneFilters), then either Featured
    (WorkPhoneFeatured) or All works (WorkPhoneWorks, one card per row); a
    filter chosen on Featured opens All works (N4 P-K: the switch is two
    buttons that set the list and replace the URL). A case slides in over the page from the right;

@@ -41,7 +41,7 @@ export function BuildScene({ reduced }: { reduced: boolean }) {
 
   return (
     <section className="bu" aria-labelledby="studio-build" data-scene>
-      <div className="bu__intro step step--phone">
+      <div className="bu__intro step step--phone" data-module>
         <BuildChip id="studio-build" />
         <div className="bu__copy" data-spawn style={index(1)}>
           {BUILD_INTRO.map((text) => (
@@ -50,7 +50,7 @@ export function BuildScene({ reduced }: { reduced: boolean }) {
         </div>
       </div>
 
-      <div className="bu__rail step step--phone">
+      <div className="bu__rail step step--phone" data-module>
       <div className="bu__cards-wrap" ref={swipe.ref} style={swipe.style}>
         <div
           className="bu__cards"
@@ -90,7 +90,7 @@ export function BuildScene({ reduced }: { reduced: boolean }) {
           ))}
         </div>
       </div>
-      <CtaChip to="/services" label="See our services" />
+      <CtaChip to="/services" label="See our services" spawn />
       </div>
     </section>
   );

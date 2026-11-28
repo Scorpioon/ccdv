@@ -32,7 +32,7 @@ export default function Home() {
 
   return (
     <div className="r11 r11--home" ref={rootRef}>
-      <main className="hm fit-frame">
+      <main className="hm fit-frame" data-module>
         <section className="hm__panel hm__panel--id" data-spawn style={index(0)}>
           <HomeIdentity />
         </section>

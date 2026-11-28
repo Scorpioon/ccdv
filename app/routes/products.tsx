@@ -7,7 +7,7 @@ import { DEFAULT_LIT, randomLit } from "../components/products/LitCube";
 import { FloatingCube, tiltFloatingCube } from "../components/products/FloatingCube";
 import { useMotionPolicy } from "../motion/reducedMotion";
 import { useCoverStage, useSceneReveal } from "../motion/studioMotion";
-import { useBoundaryNav, useNavIdle, usePinTop } from "../motion/routeNav";
+import { useBoundaryNav, useNavIdle } from "../motion/routeNav";
 import { useStepScroll } from "../motion/stepScroll";
 
 export function meta() {
@@ -55,14 +55,20 @@ export function meta() {
    phone cube in 3D on the Studio sphere system, and share the one lit
    pattern; every step landing (useStepScroll `onArrive`, desktop only) rolls
    a new one and kicks the cube — the phone's per-selection lighting change,
-   applied to the steps. Phones are unchanged. A10 (OPERATOR): no kick on
+   applied to the steps. Phones are unchanged.
+
+   R4 P2 (OPERATOR, supersedes the P1b CORR03 curtain above): desktop is plain
+   stepping. The cover, the module and the rail are ordinary blocks in flow (no
+   sticky cover, no pinned module, no rising rail, no usePinTop); the cover's
+   Whois rides down it in a sticky column (.pv-cover__whois-col, as Studio's
+   .cv__whois-col) and useStepScroll walks the page one screen at a time.
+   A10 (OPERATOR): no kick on
    landing; the cube tilts during the step (`onStep`) and the faces change
    half-way. */
 export default function Products() {
   const { reduced } = useMotionPolicy();
   const rootRef = useRef<HTMLDivElement>(null);
   const moduleRef = useRef<HTMLDivElement>(null);
-  const nextRef = useRef<HTMLDivElement>(null);
   const [pattern, setPattern] = useState(DEFAULT_LIT);
   const reroll = useCallback(() => setPattern((current) => randomLit(current)), []);
   // A10: the cube tilts during the step and its faces change half-way
@@ -75,7 +81,6 @@ export default function Products() {
   useCoverStage(rootRef, ".pv-cover", reduced); // N4 P-M: the cover's second page (data-stage2)
   useBoundaryNav(rootRef, moduleRef, ".masthead--products", ".cmh"); // A8: the V3 card
   useNavIdle(rootRef);
-  usePinTop(moduleRef, nextRef);
   // A3: one gesture, one rise; N4 P-M: the cover rests on a second page (as Studio / Services), then rises into the module
   useStepScroll(rootRef, ".pin-snap, .step", reduced, { onStep });
   useEffect(reroll, [reroll]);
@@ -84,19 +89,19 @@ export default function Products() {
     <div className="r11 r11--products page-snap" ref={rootRef}>
       {/* N4 P-H A-14: the page body is the main landmark; the footer is its contentinfo. */}
       <main className="pv">
-        <h1 className="pv-visually-hidden">Products</h1>
+        <h1 className="sr-only">Products</h1>
 
         <div className="scene-curtain">
           <ProductsCover pattern={pattern} reduced={reduced} />
 
           <span className="pin-snap" aria-hidden="true" />
-          <div className="pv-scene" ref={moduleRef}>
+          <div className="pv-scene" data-module ref={moduleRef}>
             <FloatingCube className="pv-float" pattern={pattern} reduced={reduced} />
             <ProductsSoftwareCode pattern={pattern} onSelect={reroll} reduced={reduced} />
           </div>
 
           <span className="pin-snap" aria-hidden="true" />
-          <div className="pv-next" ref={nextRef}>
+          <div className="pv-next" data-module>
             <FloatingCube className="pv-float" pattern={pattern} reduced={reduced} />
             <section className="pv-products step" aria-labelledby="pv-products-title">
               <h2 className="pv-products__title" id="pv-products-title">

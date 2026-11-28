@@ -41,7 +41,7 @@ export default function Contact() {
   return (
     <div className="r11 r11--contact" ref={rootRef}>
       {/* N4 P-H A-14: the card is the main landmark. N4 P-M (OPERATOR): Contact has no footer. */}
-      <main className="ct" aria-labelledby="contact-title">
+      <main className="ct" aria-labelledby="contact-title" data-module>
         <div className="ct__frame">
           <CoverMasthead page="Contact" />
 

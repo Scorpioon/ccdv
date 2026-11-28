@@ -78,3 +78,26 @@ export const FORMATION_DEFAULT = 3;
 /* CORR01 optional stretch: a mouse / pen can pick up and throw a pile cube.
    OPERATOR switch: set false if the frame-time check fails (see the report). */
 export const FORMATION_THROW = true;
+
+/* R4 S2 Workshops (replaces the Formation scene; FORMATION_* above stay for the
+   unmounted FormationScene). The copy is the OPERATOR's text, as given. */
+export const WORKSHOPS_COPY =
+  "We form teams and promote workshops where you can learn more about LLM work and tool development. It's mainly aimed for creatives but also for developers or administration workers. We'll build tools.";
+
+export interface WorkshopChip {
+  key: "gear" | "toolmaking" | "arrow" | "network";
+  label: string;
+  caption: string;
+  /** index into FORMATION_SHAPES (voxelShapes.ts): 0 gear, 1 arrow, 2 LLM network, 3 toolmaking */
+  shape: number;
+}
+
+/* TODO (OPERATOR): the captions of Tool making, Keeping up and Understanding LLMs
+   are placeholders until the OPERATOR writes them. */
+const WORKSHOP_CAPTION_TODO = "Tailored formation for teams or students.";
+export const WORKSHOP_CHIPS: readonly WorkshopChip[] = [
+  { key: "gear", label: "Teams & Students", caption: "Tailored formation for teams or students.", shape: 0 },
+  { key: "toolmaking", label: "Tool making", caption: WORKSHOP_CAPTION_TODO, shape: 3 },
+  { key: "arrow", label: "Keeping up", caption: WORKSHOP_CAPTION_TODO, shape: 1 },
+  { key: "network", label: "Understanding LLMs", caption: WORKSHOP_CAPTION_TODO, shape: 2 },
+];

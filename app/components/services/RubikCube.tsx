@@ -28,14 +28,27 @@
 import { useEffect, useRef } from "react";
 import { IDENT, apply, mul, rotX, rotY, type Mat3 } from "../marks/StudioMobileOrbit";
 import { useVisibleLoop } from "../studio/artworks";
+import { indexGrids } from "../../data/servicesVoxels";
 import type { VoxelGrid } from "../../data/servicesVoxels";
+import { SCRAMBLE, SOLVE_MOVES_PER_STATE, solveMoves } from "../../data/servicesSolve";
+import type { SolveMove } from "../../data/servicesSolve";
+
+/* R4 S3: three modes.
+     grid     (default; Home) the A11 / A12 behaviour above, unchanged;
+     solve    a real cube (six face colours, --rc-c0..5): state 0 is the 28-move
+              scramble, state 14 solved (data/servicesSolve.ts); a new `state`
+              plays the solve moves between the two (more than 6: each
+              max(0.12, 2 / n) s). No category turns, no idle layer turn;
+     shuffle  the same real cube at the solved state; a click or tap queues 8
+              random 0.18 s moves (phone and desktop). */
+export type RubikMode = "grid" | "solve" | "shuffle";
 
 type V = [number, number, number];
 type Axis = 0 | 1;
 type Sign = 1 | -1;
 interface Face {
   n: V;
-  f: number;
+  f: number; // grid: sticker fill 0 / 0.5 / 1; solve and shuffle: face colour 0..5
 }
 interface Cubie {
   p: V;
@@ -46,7 +59,7 @@ interface Move {
   layer: number | null; // null: the whole cube
   s: Sign; // chosen when the move starts (A12: from the side turned away)
   dur: number;
-  target: VoxelGrid;
+  target: VoxelGrid | null; // null in solve / shuffle (real colours)
 }
 interface Quad {
   d: string;
@@ -109,6 +122,48 @@ function buildCube(front: VoxelGrid, top: VoxelGrid, right: VoxelGrid): Cubie[] 
   return cubies;
 }
 
+/* R4: a solved real cube: every outer face carries its side's colour 0..5
+   (+x, -x, +y, -y, +z, -z) */
+const SIDE_COLOUR = (n: V) => (n[0] !== 0 ? (n[0] > 0 ? 0 : 1) : n[1] !== 0 ? (n[1] > 0 ? 2 : 3) : n[2] > 0 ? 4 : 5);
+function buildSolved(): Cubie[] {
+  const cubies = buildCube(indexGrids("strategy")[0], indexGrids("strategy")[1], indexGrids("strategy")[2]);
+  for (const c of cubies) for (const fc of c.faces) fc.f = SIDE_COLOUR(fc.n);
+  return cubies;
+}
+const toMove = (m: SolveMove, dur: number): Move => ({ axis: m.axis, layer: m.layer, s: m.s, dur, target: null });
+/* the cube at solve state k, built instantly: the scramble, then 2k solve moves */
+function buildState(k: number): Cubie[] {
+  const cubies = buildSolved();
+  for (const m of SCRAMBLE) finish(cubies, toMove(m, 0));
+  for (const m of solveMoves(0, k)) finish(cubies, toMove(m, 0));
+  return cubies;
+}
+/* the moves of a state change, timed: up to 6 at the layer pace, more at max(0.12, 2 / n) each */
+const timed = (moves: SolveMove[]): Move[] =>
+  moves.map((m) => toMove(m, moves.length > 6 ? Math.max(0.12, 2 / moves.length) : ROW_S));
+const SHUFFLE_N = 8;
+const SHUFFLE_S = 0.18;
+function randomMoves(last: Move | null): Move[] {
+  const out: Move[] = [];
+  let prev = last;
+  for (let i = 0; i < SHUFFLE_N; i++) {
+    let m: Move;
+    do {
+      m = {
+        axis: Math.random() < 0.5 ? 0 : 1,
+        layer: LAYERS[Math.floor(Math.random() * 3)],
+        s: Math.random() < 0.5 ? 1 : -1,
+        dur: SHUFFLE_S,
+        target: null,
+      };
+      /* never undo the move before it */
+    } while (prev && prev.axis === m.axis && prev.layer === m.layer && prev.s !== m.s);
+    out.push(m);
+    prev = m;
+  }
+  return out;
+}
+
 function face(cubies: Cubie[], p: V, n: V) {
   return cubies.find((c) => same(c.p, p))?.faces.find((fc) => same(fc.n, n));
 }
@@ -120,11 +175,13 @@ const sourceNormal = (axis: Axis, s: Sign): V =>
 
 /* rule 4: paint the source face's stickers with the cells they will land on */
 function paintSource(cubies: Cubie[], m: Move) {
+  const target = m.target;
+  if (!target) return;
   const n = sourceNormal(m.axis, m.s);
   for (const c of cubies) {
     if (!inMove(m, c.p)) continue;
     const fc = c.faces.find((x) => same(x.n, n));
-    if (fc) fc.f = m.target[frontCell(turn(c.p, m.axis, m.s))];
+    if (fc) fc.f = target[frontCell(turn(c.p, m.axis, m.s))];
   }
 }
 
@@ -207,22 +264,31 @@ function scene(cubies: Cubie[], view: Mat3, move: Move | null, angle: number): Q
 
 const leanView = (rx: number, ry: number) => (rx === 0 && ry === 0 ? VIEW : mul(mul(rotX(rx), rotY(ry)), VIEW));
 
+const DEFAULT_GRIDS = indexGrids("strategy");
+
 export function RubikCube({
-  front,
-  top,
-  right,
-  category,
+  front = DEFAULT_GRIDS[0],
+  top = DEFAULT_GRIDS[1],
+  right = DEFAULT_GRIDS[2],
+  category = 0,
   reduced,
   className,
   rest = REST_DEFAULT,
   interactive = true,
   zone = ".sv-ix",
+  mode = "grid",
+  state = 0,
 }: {
-  front: VoxelGrid;
-  top: VoxelGrid;
-  right: VoxelGrid;
-  /** the category's position in the index; a change turns the whole cube */
-  category: number;
+  /** grid mode: the selected service's face and the two others (top, right) */
+  front?: VoxelGrid;
+  top?: VoxelGrid;
+  right?: VoxelGrid;
+  /** grid mode: the category's position in the index; a change turns the whole cube */
+  category?: number;
+  /** R4: "grid" (default, Home), "solve" (follows `state`) or "shuffle" (click / tap shuffles) */
+  mode?: RubikMode;
+  /** solve mode: the service state 0..14 (3 * category + service) */
+  state?: number;
   reduced: boolean;
   className?: string;
   /** the pose at rest and the pointer's home (copied, never mutated) */
@@ -238,6 +304,7 @@ export function RubikCube({
     cubies: Cubie[];
     target: VoxelGrid;
     category: number;
+    stateIdx: number; // solve: the state the queue ends in
     wanted: { target: VoxelGrid; dir: 0 | Sign } | null;
     queue: Move[];
     move: Move | null;
@@ -251,9 +318,10 @@ export function RubikCube({
   } | null>(null);
   if (!sim.current) {
     sim.current = {
-      cubies: buildCube(front, top, right),
+      cubies: mode === "solve" ? buildState(state) : mode === "shuffle" ? buildSolved() : buildCube(front, top, right),
       target: front,
       category,
+      stateIdx: state,
       wanted: null,
       queue: [],
       move: null,
@@ -279,6 +347,11 @@ export function RubikCube({
         return;
       }
       path.setAttribute("d", q.d);
+      if (mode !== "grid") {
+        path.setAttribute("class", q.sticker ? `rc__sticker rc__c${q.f}` : "rc__body");
+        path.setAttribute("fill-opacity", "1");
+        return;
+      }
       path.setAttribute("class", q.sticker ? "rc__sticker" : "rc__body");
       path.setAttribute("fill-opacity", q.sticker ? q.f.toFixed(2) : "1");
     });
@@ -287,7 +360,7 @@ export function RubikCube({
   /* a new selection: rule 5, or rule 6 under reduced motion */
   useEffect(() => {
     const s = sim.current;
-    if (!s || s.target === front) return;
+    if (mode !== "grid" || !s || s.target === front) return;
     const dir: 0 | Sign = category === s.category ? 0 : category > s.category ? 1 : -1;
     s.target = front;
     s.category = category;
@@ -301,6 +374,40 @@ export function RubikCube({
     s.still = false;
   }, [front, category, reduced]);
 
+  /* R4 solve: a new state plays the solve moves between the two (appended to what
+     is queued; the queue's end state is s.stateIdx). Reduced motion: at once. */
+  useEffect(() => {
+    const s = sim.current;
+    if (mode !== "solve" || !s || s.stateIdx === state) return;
+    const moves = solveMoves(s.stateIdx, state);
+    s.stateIdx = state;
+    if (reduced) {
+      if (s.move) finish(s.cubies, s.move);
+      s.move = null;
+      for (const m of s.queue) finish(s.cubies, m);
+      s.queue = [];
+      for (const m of moves) finish(s.cubies, toMove(m, 0));
+      write(scene(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
+      return;
+    }
+    s.queue.push(...timed(moves));
+    s.still = false;
+  }, [state, reduced, mode]);
+
+  /* R4 shuffle: a click or tap queues 8 random moves (reduced motion: applied at once) */
+  const shuffle = () => {
+    const s = sim.current;
+    if (mode !== "shuffle" || !s) return;
+    const moves = randomMoves(s.queue[s.queue.length - 1] ?? s.move);
+    if (reduced) {
+      for (const m of moves) finish(s.cubies, m);
+      write(scene(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
+      return;
+    }
+    s.queue.push(...moves);
+    s.still = false;
+  };
+
   useVisibleLoop(
     svgRef,
     !reduced,
@@ -309,14 +416,16 @@ export function RubikCube({
       if (!s) return;
       const dt = Math.min(0.05, Math.max(0, clock - s.clock));
       s.clock = clock;
-      if (!s.move && s.wanted) {
+      if (!s.move && s.wanted && mode === "grid") {
         s.queue = plan(s.cubies, s.wanted.target, s.wanted.dir);
         s.wanted = null;
       }
       if (!s.move && s.queue.length > 0 && clock >= s.nextAt) {
         const next = s.queue.shift()!;
-        next.s = awaySign(leanView(s.pose.rx, s.pose.ry), next.axis);
-        paintSource(s.cubies, next);
+        if (mode === "grid") {
+          next.s = awaySign(leanView(s.pose.rx, s.pose.ry), next.axis);
+          paintSource(s.cubies, next);
+        }
         s.move = next;
         s.t0 = clock;
       }
@@ -348,9 +457,10 @@ export function RubikCube({
       if (!s) return;
       if (s.move) finish(s.cubies, s.move);
       s.move = null;
+      if (mode !== "grid") for (const m of s.queue) finish(s.cubies, m); // real state: finish what was queued
       s.queue = [];
       s.wanted = null;
-      paintFront(s.cubies, s.target);
+      if (mode === "grid") paintFront(s.cubies, s.target);
       s.pose = { ...rest };
       s.vel = { rx: 0, ry: 0 };
       s.clock = 0;
@@ -407,8 +517,10 @@ export function RubikCube({
   return (
     <svg
       ref={svgRef}
-      className={`rc${className ? " " + className : ""}`}
-      viewBox="-270 -270 540 540" fill="none" aria-hidden="true" focusable="false">
+      className={`rc${mode === "grid" ? "" : " rc--real"}${mode === "shuffle" ? " rc--shuffle" : ""}${className ? " " + className : ""}`}
+      data-illo=""
+      onClick={mode === "shuffle" ? shuffle : undefined}
+      viewBox={mode === "solve" ? "-240 -240 480 480" : "-270 -270 540 540"} fill="none" aria-hidden="true" focusable="false">
       {Array.from({ length: POOL }, (_, i) => {
         const q = quads[i];
         return (
@@ -417,9 +529,9 @@ export function RubikCube({
             ref={(node) => {
               pathRefs.current[i] = node;
             }}
-            className={q?.sticker ? "rc__sticker" : "rc__body"}
+            className={q?.sticker ? (mode === "grid" ? "rc__sticker" : `rc__sticker rc__c${q.f}`) : "rc__body"}
             d={q?.d ?? ""}
-            fillOpacity={q ? (q.sticker ? q.f : 1) : undefined}
+            fillOpacity={q ? (q.sticker && mode === "grid" ? q.f : 1) : undefined}
           />
         );
       })}

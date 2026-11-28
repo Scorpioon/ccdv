@@ -87,6 +87,7 @@ function ApproachSphere({
     reduced,
     interactive: true,
     control,
+    home: true, // R4 T3: the compass settles back to north after a drag or a slot kick
     draw: (drag, clock) => write(mul(wobble(clock), drag)),
     rest: () => write(IDENT),
   });
@@ -96,6 +97,7 @@ function ApproachSphere({
     <svg
       ref={svgRef}
       className="ap__sphere studio-sphere"
+      data-illo=""
       viewBox="129 1398 486 486"
       fill="none"
       role="group"
@@ -172,7 +174,7 @@ export function ApproachPanel({ reduced, titleId }: { reduced: boolean; titleId:
   const panelId = `${baseId}-panel`;
 
   return (
-    <div className="ap" data-scene>
+    <div className="ap" data-scene data-module>
       {/* A9 (OPERATOR): the bars switch slots too, for the pointer only (the
           tablist is the keyboard path, so they stay out of the tab order) */}
       <div className="ap__bars" data-spawn style={index(0)}>
@@ -198,7 +200,7 @@ export function ApproachPanel({ reduced, titleId }: { reduced: boolean; titleId:
       <div className="ap__panel">
         <div className="ap__head" data-spawn style={index(1)}>
           <Chip tone="lilac" as="h2" className="ap__title" id={titleId}>
-            {"\\\\Studio Approach"}
+            Studio Approach
           </Chip>
           <div className="ap__slots r1-list" role="tablist" aria-labelledby={titleId} onKeyDown={onKeyDown}>
             {APPROACH_SLOTS.map((s, i) => (

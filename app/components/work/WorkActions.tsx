@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { useTransitionLink } from "../GlobalShell";
 import { GearMark } from "../marks/GearMark";
 import { workcaseHref, type ArchiveRow } from "../../data/workProjects";
 
@@ -23,6 +24,7 @@ export function WorkActions({
   className?: string;
   hideUnavailable?: boolean;
 }) {
+  const link = useTransitionLink();
   const caseHref = entry.projectId ? workcaseHref(entry.projectId) : undefined;
 
   const caseItem = caseHref ? (
@@ -40,7 +42,7 @@ export function WorkActions({
   );
 
   const liveItem = entry.explainerHref ? (
-    <Link className="wv3-preview__action" to={entry.explainerHref}>
+    <Link className="wv3-preview__action" {...link(entry.explainerHref)}>
       <GearMark className="wv3-preview__gear" fill="#1A1A1A" dotFill="#FFFFFF" />
       <span>See in Products</span>
       <span className="wv3-preview__glyph">[↗]</span>

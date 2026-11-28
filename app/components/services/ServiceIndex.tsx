@@ -30,7 +30,7 @@ import { CategoryIcon, Chip } from "../studio/studioMarks";
 import { RubikCube } from "./RubikCube";
 import { DEFAULT_SERVICE_CATEGORY_ID, SERVICE_CATEGORIES } from "../../data/servicesContent";
 import { SERVICE_CATEGORY_LEADS } from "../../data/servicesScenes";
-import { indexGrids } from "../../data/servicesVoxels";
+import { solveState } from "../../data/servicesSolve";
 import { index } from "../../motion/studioMotion";
 
 const DEFAULT_INDEX = Math.max(
@@ -60,10 +60,6 @@ export function ServiceIndex({ reduced, titleId }: { reduced: boolean; titleId: 
   const selected = Math.min(chosen[category.id] ?? 0, Math.max(0, services.length - 1));
   const service = services[selected];
   const lead = SERVICE_CATEGORY_LEADS[category.id];
-  /* the cube: the selected service's grid on the front, the category's other
-     two on top and right (only the first state's; moves own them after) */
-  const grids = indexGrids(category.id);
-  const others = grids.filter((_, i) => i !== selected);
 
   const selectCategory = (next: number, focus = false) => {
     if (next !== active) {
@@ -122,10 +118,8 @@ export function ServiceIndex({ reduced, titleId }: { reduced: boolean; titleId: 
 
       <div className="sv-ix__art">
         <RubikCube
-          front={grids[selected] ?? grids[0]}
-          top={others[0] ?? grids[0]}
-          right={others[1] ?? grids[0]}
-          category={active}
+          mode="solve"
+          state={solveState(active, selected)}
           reduced={reduced}
         />
       </div>
@@ -171,7 +165,7 @@ export function ServiceIndex({ reduced, titleId }: { reduced: boolean; titleId: 
             <h3 className="sr-only" id={servicesLabel}>
               {category.label} services
             </h3>
-            <div className="sv-ix__services" role="tablist" aria-labelledby={servicesLabel} onKeyDown={onServiceKey}>
+            <div className="sv-ix__services r1-list" role="tablist" aria-labelledby={servicesLabel} onKeyDown={onServiceKey}>
               {services.map((s, i) => (
                 <button
                   key={s.id}

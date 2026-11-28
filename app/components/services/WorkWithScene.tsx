@@ -13,7 +13,6 @@
    phones. The page never scrolls sideways. */
 import { useState } from "react";
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
-import { CtaChip } from "../CtaChip";
 import { JoinedChip } from "../studio/studioMarks";
 import { DiagnoseArt, IntelligenceArt, ModularArt } from "./cardArt";
 import { WORK_WITH_CARDS, WORK_WITH_INTRO } from "../../data/servicesScenes";
@@ -91,7 +90,6 @@ export function WorkWithScene({ reduced }: { reduced: boolean }) {
           ))}
         </div>
       </div>
-      <CtaChip to="/products/ccos" label="See CC.OS" />
       </div>
       <WorkWithConnectors />
     </section>

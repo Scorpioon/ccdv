@@ -1,6 +1,9 @@
 import { Link } from "react-router";
+import { useIsPresent } from "motion/react";
 import type { TransitionTarget } from "../../motion/transitionCoordinator";
-import { useTransitionLink } from "../GlobalShell";
+import { useRetype } from "../../motion/retype";
+import { useMotionPolicy } from "../../motion/reducedMotion";
+import { useRouteArrival, useTransitionLink } from "../GlobalShell";
 import { GearMark } from "../marks/GearMark";
 import { WorkPixelBlock } from "./WorkPixelBlock";
 import { WorkFilterLists } from "./WorkFilterLists";
@@ -46,6 +49,12 @@ export function WorkSidebar({
   onCategory: (value: string | null) => void;
 }) {
   const link = useTransitionLink();
+  /* W5 (OPERATOR): the heading types in like the phone head (WorkPhoneHead) */
+  const arrival = useRouteArrival();
+  const { reduced } = useMotionPolicy();
+  const present = useIsPresent();
+  const heading = view === "featured" ? "Work" : "Archive";
+  const shown = useRetype(heading, { mode: arrival.kind, reduced, active: present, id: "work-side-title", from: "" });
   /* N4 P-J: the rail is desktop only (phones and tablets: WorkPhoneFilters) */
   const filtersShown = view !== "featured";
 
@@ -81,10 +90,13 @@ export function WorkSidebar({
         </ul>
       </nav>
 
-      <h1 className="wv3-side__title" id="work-title">
+      <h1 className="wv3-side__title" id="work-title" data-typing={shown !== heading || undefined}>
         <GearMark className="wv3-side__title-gear" fill="#1A1A1A" dotFill="#D9D9D9" />
         {/* N4 P-L: the heading names the view: Work on Featured, Archive otherwise */}
-        {view === "featured" ? "Work" : "Archive"}
+        <span className="wv3-side__text" aria-hidden="true">
+          {shown}
+        </span>
+        <span className="sr-only">{heading}</span>
       </h1>
 
       <div className="wv3-side__filters" data-shown={filtersShown ? "" : undefined} inert={!filtersShown}>

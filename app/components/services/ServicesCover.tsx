@@ -6,10 +6,9 @@
    (RubikCube) in the box. Services has no V2 artboard of its own, so these
    are system positions, not a Services drawing.
 
-   Heading: one h1 at every width. Phones show it as the large [Services] label
-   (the Studio phone title role); desktop keeps the identity title as drawn and
-   carries the h1 for assistive tech only (visually hidden), since the desktop
-   cover grammar has no page label. NAV-T3 (OPERATOR): the thin masthead
+   Heading: one h1 at every width, visually hidden (.sr-only; assistive tech
+   only): the identity title is the drawn heading and neither width draws a
+   page label (N6 R1 A1). NAV-T3 (OPERATOR): the thin masthead
    appears once the lockup's lower edge has scrolled past the top; `collapse`
    is a link Home (global); the pieces spawn in reading order as on Studio.
    A8 (OPERATOR): the lockup, `collapse` and squares a / b are Masthead V3
@@ -19,12 +18,8 @@ import { CoverMasthead } from "../CoverMasthead";
 import { Chip } from "../studio/studioMarks";
 import { RubikCube } from "./RubikCube";
 import { SERVICES_WHATIS } from "../../data/servicesScenes";
-import { indexGrids } from "../../data/servicesVoxels";
 import { index } from "../../motion/studioMotion";
 
-/* the cover's cube: the strategy category's grids (front, top, right), at a
-   fixed rest pose; its pointer zone is the cover, not the Service Index */
-const COVER_GRIDS = indexGrids("strategy");
 const COVER_REST = { rx: 0.45, ry: -0.6 };
 
 export function ServicesCover({ reduced }: { reduced: boolean }) {
@@ -44,7 +39,7 @@ export function ServicesCover({ reduced }: { reduced: boolean }) {
   }, []);
 
   return (
-    <section className="sv-cv sv-grid" aria-labelledby="services-title">
+    <section className="sv-cv sv-grid" aria-labelledby="services-title" data-module>
       {/* R1 CORR01: the 1440 x 1118 frame; on desktop it scales to fit the
           screen height and centres (global.css, "fit") */}
       <div className="sv-cv__frame">
@@ -54,12 +49,9 @@ export function ServicesCover({ reduced }: { reduced: boolean }) {
         <span className="sv-cv__sq sv-cv__sq--e" aria-hidden="true" data-spawn style={index(2)} />
 
         <div className="sv-cv__art" data-spawn style={index(4)}>
+          {/* R4 S3: a real cube, shuffled by a click or tap (phone too); the pointer lean stays desktop-only */}
           <RubikCube
-            className="rc--outline"
-            front={COVER_GRIDS[0]}
-            top={COVER_GRIDS[1]}
-            right={COVER_GRIDS[2]}
-            category={0}
+            mode="shuffle"
             reduced={reduced}
             rest={COVER_REST}
             interactive={wide}

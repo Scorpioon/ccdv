@@ -11,8 +11,8 @@
    N4 P-M: on desktop the Whois copy is staged. Only the first paragraph shows
    at step 1; the second and third (`data-later`, `--i` stagger) appear once the
    root carries `data-stage2` (studioMotion useCoverStage). CSS owns the hide.
-   Phones (STUDIO_resp3-1.svg y0..1118): the lockup at 0.699, the meta lines and
-   a square, the sphere, the large [Studio] label, then Whois. One sphere
+   Phones (STUDIO_resp3-1.svg y0..1118): the card (its gear opens the site menu,
+   G5), the sphere, then Whois; the page name is the h1, visually hidden (N6 R1 A1). One sphere
    component (StudioMobileOrbit) serves both: its geometry is the same drawing.
 
    NAV-T3 (OPERATOR): the thin masthead appears once the lockup's lower edge
@@ -21,8 +21,7 @@
    Whois, sphere (after the page's rise when arriving from Home).
 
    A8 (OPERATOR): the lockup, `collapse` and squares a / b are Masthead V3
-   (CoverMasthead); the h1 is [Studio] at every width (visually hidden on
-   desktop, as on Services). */
+   (CoverMasthead); the h1 is [Studio] at every width, visually hidden. */
 import { CoverMasthead } from "../CoverMasthead";
 import { StudioMobileOrbit } from "../marks/StudioMobileOrbit";
 import { Chip } from "./studioMarks";
@@ -30,7 +29,7 @@ import { index } from "../../motion/studioMotion";
 
 export function StudioCover() {
   return (
-    <section className="cv studio-grid" aria-label="Studio">
+    <section className="cv studio-grid" aria-label="Studio" data-module>
       {/* Services R1 CORR01 addendum (fit): the 1440 x 1118 frame; on desktop
           it scales to fit the screen height and centres (global.css) */}
       <div className="cv__frame">
@@ -43,8 +42,8 @@ export function StudioCover() {
           <StudioMobileOrbit className="cv__sphere" />
         </div>
 
-        {/* phones: the large page label of STUDIO_resp3-1 (desktop shows the
-            identity title above as the page heading instead) */}
+        {/* the page heading for AT; no visible label on any width (the card's
+            title carries the page name) */}
         <h1 className="sr-only">[Studio]</h1>
 
         <div className="cv__whois-col">

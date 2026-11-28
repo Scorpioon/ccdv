@@ -1,7 +1,9 @@
 import { useId, useState } from "react";
+import { Link } from "react-router";
+import { useTransitionLink } from "../GlobalShell";
 import { GearMark } from "../marks/GearMark";
 import { WorkActions } from "./WorkActions";
-import { ARCHIVE_POSTERS, FUTURE_YEARS, archiveTitle, type ArchiveRow } from "../../data/workProjects";
+import { ARCHIVE_POSTERS, FUTURE_YEARS, archiveTitle, workcaseHref, type ArchiveRow } from "../../data/workProjects";
 
 /* N4 P-J (OPERATOR, WORK V3_responsive2 y862..2108): one archive row as a
    card on phones and tablets — the gray bar (N4 P-K: was yellow) with the project's name, its
@@ -11,7 +13,11 @@ import { ARCHIVE_POSTERS, FUTURE_YEARS, archiveTitle, type ArchiveRow } from "..
    verbatim) and the two actions (WorkActions).
    N6 R1 B4: a future (greyed) project's card starts folded under its name
    bar, which carries a rotating v; the image, facts and actions fold with it.
-   Its actions hide what is unavailable (B5). */
+   Its actions hide what is unavailable (B5).
+   W4 (OPERATOR): a card whose project opens (a case, or a Products explainer)
+   has its name as the link to it: a case opens in the workspace's overlay, an
+   explainer goes through the transition coordinator. A future card has no
+   such link (its name is the fold). */
 
 export function WorkArchiveCard({ entry }: { entry: ArchiveRow }) {
   const image = ARCHIVE_POSTERS[entry.id];
@@ -19,6 +25,19 @@ export function WorkArchiveCard({ entry }: { entry: ArchiveRow }) {
   const future = FUTURE_YEARS.includes(entry.year);
   const [open, setOpen] = useState(!future);
   const bodyId = useId();
+  const link = useTransitionLink();
+  const caseHref = entry.projectId ? workcaseHref(entry.projectId) : undefined;
+  const opener = caseHref ? (
+    <Link className="wv3p-card__link" to={caseHref} preventScrollReset>
+      {title}
+    </Link>
+  ) : entry.explainerHref ? (
+    <Link className="wv3p-card__link" {...link(entry.explainerHref)}>
+      {title}
+    </Link>
+  ) : (
+    title
+  );
   const facts: [string, string][] = [
     ["Year", entry.year],
     ["Type", entry.category],
@@ -74,7 +93,7 @@ export function WorkArchiveCard({ entry }: { entry: ArchiveRow }) {
           <>
             <h3 className="wv3p-bar">
               <GearMark className="wv3p-bar__gear" fill="#1A1A1A" dotFill="#D9D9D9" />
-              {title}
+              {opener}
             </h3>
             {body}
           </>

@@ -1,6 +1,5 @@
 import { Link } from "react-router";
-import { useSiteNavigation } from "../GlobalShell";
-import type { TransitionTarget } from "../../motion/transitionCoordinator";
+import { useSiteNavigation, useTransitionLink } from "../GlobalShell";
 import { GearMark } from "../marks/GearMark";
 import { ARCHIVE_GROUP_YEARS, FUTURE_YEARS, workcaseHref, type ArchiveRow } from "../../data/workProjects";
 
@@ -28,7 +27,10 @@ import { ARCHIVE_GROUP_YEARS, FUTURE_YEARS, workcaseHref, type ArchiveRow } from
    add value"): `[x]` and a `[+]` with no case are no longer drawn; a row
    without a live glyph keeps an empty last cell. A live glyph is a control
    laid over the row's last column, a sibling of the row button, so no
-   interactive element is nested and the grid does not move. */
+   interactive element is nested and the grid does not move.
+   W5 (OPERATOR): a row with neither a case nor an explainer is drawn at half
+   strength, as 2027 is (`data-muted`); the `[↗]` link goes through the
+   transition coordinator (useTransitionLink), as the rest of the site's links. */
 
 function Cells({ entry }: { entry: Pick<ArchiveRow, "year" | "category" | "responsibility" | "name" | "client"> }) {
   return (
@@ -56,6 +58,7 @@ export function WorkArchiveTable({
   onOpenCase: (href: string) => void;
 }) {
   const nav = useSiteNavigation();
+  const link = useTransitionLink();
   const groups = ARCHIVE_GROUP_YEARS.map((year) => ({ year, rows: rows.filter((entry) => entry.year === year) })).filter(
     (group) => group.rows.length > 0,
   );
@@ -90,7 +93,12 @@ export function WorkArchiveTable({
               const caseHref = entry.glyph === "[+]" && entry.projectId ? workcaseHref(entry.projectId) : undefined;
               const explainer = entry.glyph === "[↗]" ? entry.explainerHref : undefined;
               return (
-                <li key={entry.id} className="wv3-item" onPointerEnter={() => onSelect(entry.id)}>
+                <li
+                  key={entry.id}
+                  className="wv3-item"
+                  data-muted={caseHref || explainer ? undefined : ""}
+                  onPointerEnter={() => onSelect(entry.id)}
+                >
                   <button
                     type="button"
                     className="wv3-row"
@@ -100,7 +108,7 @@ export function WorkArchiveTable({
                     onClick={() => {
                       onSelect(entry.id);
                       if (caseHref) onOpenCase(caseHref);
-                      else if (explainer) nav.go(explainer as TransitionTarget);
+                      else if (explainer) nav.go(explainer);
                     }}
                   >
                     <Cells entry={entry} />
@@ -118,7 +126,7 @@ export function WorkArchiveTable({
                       {entry.glyph}
                     </button>
                   ) : explainer ? (
-                    <Link className="wv3-item__glyph" to={explainer} aria-label={`See ${entry.name} in Products`} onFocus={() => onSelect(entry.id)}>
+                    <Link className="wv3-item__glyph" {...link(explainer)} aria-label={`See ${entry.name} in Products`} onFocus={() => onSelect(entry.id)}>
                       {entry.glyph}
                     </Link>
                   ) : null}

@@ -12,6 +12,7 @@
    hidden or moved, loops stop, drag still works one step per event. */
 import { useEffect, useLayoutEffect } from "react";
 import type { CSSProperties, RefObject } from "react";
+import { onCoverChange } from "./routeNav";
 
 /* N4 P-I C-09: only the impulse has a JS reader; the durations and steps live
    in the CSS presets alone, and the idle timer went with A9 (summon-only bar) */
@@ -28,37 +29,95 @@ export const CCOS_GRAPH_STEP = 0.32;
 /** `--i` stagger index used by graph nodes, dots and spawn children */
 export const index = (i: number) => ({ "--i": i }) as CSSProperties;
 
-/* N4 H6: One-way reveal observer for a Studio route: marks `[data-spawn]` and
-   `[data-scene]` elements with `data-seen` the first time they are on screen
-   (N4 P-I: the dead `[data-reveal]` / `[data-words]` selectors are gone; no
-   TSX produced either attribute), and arms the hidden start states by
-   setting `data-motion="on"` on the root. Without it (reduced motion, no JS, no
-   IntersectionObserver) nothing is hidden and everything is plain content.
-   NAV-T4: armed in a layout effect, before the incoming page's first paint;
+/* NAV-T4: armed in a layout effect, before the incoming page's first paint;
    armed after it, the cover painted whole for a frame, vanished, then spawned
    (the flash on a swap). */
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+/* R4 G2: two-way, module-level reveal. A "module" is the nearest boxed ancestor
+   marked `[data-module]` (an ancestor whose computed display is `contents` has no
+   box and is skipped; re-checked on resize). A target with no module ancestor is
+   its own module. One IntersectionObserver watches the modules: a module is
+   marked seen when 20% of it, or 20% of the viewport height of it, is on screen;
+   the mark is cleared only when the module is fully out of view or a curtain
+   covers it (`data-covered`, routeNav onCoverChange). `data-seen` is set and
+   removed on the module and on every `[data-spawn]` / `[data-scene]` inside it,
+   so the same reveal plays scrolling down and up, on phone snap too (the CSS in
+   global.css, "motion grammar", draws the two soft tiers). Armed with
+   `data-motion="on"` BEFORE any computed style is read, so arming never
+   animates anything away. Reduced motion: nothing is armed or hidden. */
+const REVEAL_SELECTOR = "[data-spawn], [data-scene]";
+
+function resolveModule(node: Element): Element {
+  let module = node.closest("[data-module]");
+  while (module && getComputedStyle(module).display === "contents") {
+    module = module.parentElement ? module.parentElement.closest("[data-module]") : null;
+  }
+  return module ?? node;
+}
 
 export function useSceneReveal(rootRef: RefObject<HTMLElement | null>, reduced: boolean) {
   useIsomorphicLayoutEffect(() => {
     const root = rootRef.current;
     if (!root || reduced || typeof IntersectionObserver === "undefined") return;
+    root.setAttribute("data-motion", "on");
+    /* module -> last known "in view" flag (the curtain is checked separately) */
+    const modules = new Map<Element, boolean>();
+    const apply = (module: Element) => {
+      const on = modules.get(module) === true && !module.closest("[data-covered]");
+      const targets = [module, ...Array.from(module.querySelectorAll(REVEAL_SELECTOR))];
+      for (const node of targets) {
+        if (on) node.setAttribute("data-seen", "true");
+        else node.removeAttribute("data-seen");
+      }
+    };
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.setAttribute("data-seen", "true");
-          observer.unobserve(entry.target);
+          const module = entry.target;
+          if (!modules.has(module)) continue;
+          const height = entry.intersectionRect.height;
+          if (!entry.isIntersecting || height === 0) modules.set(module, false);
+          else if (entry.intersectionRatio >= 0.2 || height >= 0.2 * window.innerHeight) modules.set(module, true);
+          else continue; /* in between: keep the last state */
+          apply(module);
         }
       },
-      { threshold: 0.15, rootMargin: "0px 0px -8% 0px" },
+      { threshold: Array.from({ length: 51 }, (_, i) => i / 50) },
     );
-    root
-      .querySelectorAll("[data-spawn], [data-scene]")
-      .forEach((node) => observer.observe(node));
-    root.setAttribute("data-motion", "on");
+    const collect = () => {
+      const next = new Set<Element>();
+      root.querySelectorAll(REVEAL_SELECTOR).forEach((node) => next.add(resolveModule(node)));
+      for (const module of Array.from(modules.keys())) {
+        if (!next.has(module)) {
+          observer.unobserve(module);
+          modules.delete(module);
+        }
+      }
+      next.forEach((module) => {
+        if (modules.has(module)) apply(module);
+        else {
+          modules.set(module, false);
+          observer.observe(module);
+        }
+      });
+    };
+    collect();
+    let frame = 0;
+    const onResize = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        collect();
+      });
+    };
+    window.addEventListener("resize", onResize);
+    const offCover = onCoverChange(() => modules.forEach((_, module) => apply(module)));
     return () => {
       observer.disconnect();
+      window.removeEventListener("resize", onResize);
+      offCover();
+      if (frame) cancelAnimationFrame(frame);
       root.removeAttribute("data-motion");
       root.querySelectorAll("[data-seen]").forEach((node) => node.removeAttribute("data-seen"));
     };

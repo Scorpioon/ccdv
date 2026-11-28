@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import { Chip } from "../studio/studioMarks";
 import { ProductsTopicArt } from "./ProductsArtwork";
 import { LitCube, type LitPattern } from "./LitCube";
@@ -15,6 +15,10 @@ import { PENDING, PRODUCTS_TOPICS } from "../../data/productsContent";
    page's one cube, drawn first with the chip and rows over its foot, as the
    Studio sphere / Services voxel face sit behind their selectors (CSS order;
    it holds nothing focusable, so reading order is unchanged).
+   P4 (OPERATOR): on phones the topics are one horizontal track under the rows,
+   translated by the selected index (`--sel`, CSS): the selected topic slides
+   in and the content below moves with it. The topics that are not selected
+   are inert there; on desktop all four stay live and in place.
 
    Every selection — a click, or the arrow / Home / End keys, re-selecting the
    current row included — asks the route for a new lit pattern (`onSelect`).
@@ -97,9 +101,8 @@ export function ProductsSoftwareCode({
       </div>
 
       <LitCube className="pv-code__cube" pattern={pattern} />
-      <span className="pv-code__sq" aria-hidden="true" />
 
-      <div className="pv-code__topics">
+      <div className="pv-code__topics" style={{ "--sel": selected } as CSSProperties}>
         {PRODUCTS_TOPICS.map((topic, i) => (
           <div
             key={topic.key}
@@ -109,6 +112,8 @@ export function ProductsSoftwareCode({
             id={`pv-topic-${topic.key}`}
             aria-labelledby={wide ? undefined : `pv-label-${topic.key}`}
             data-active={i === selected}
+            /* P4: on phones only the selected topic is reachable; desktop keeps all four live */
+            inert={!wide && i !== selected}
           >
             <div className="pv-topic__art">
               <ProductsTopicArt topic={topic.key} active={wide || i === selected} reduced={reduced} />
