@@ -4,9 +4,7 @@ import adgArcShowcase2 from "../assets/workcase/workcase_r11_source_image_2.webp
 import adgArcShowcase3 from "../assets/workcase/workcase_r11_source_image_3.webp";
 /* N3 Work V3 imagery (see the WORK V3 block at the end) */
 import adgLandingDesktop from "../assets/work/v3/adg-landing-desktop.webp";
-import adgSheetDhub from "../assets/work/v3/adg-sheet-dhub.webp";
 import adgPhoneLanding from "../assets/work/v3/adg-phone-landing.webp";
-import adgPhoneMediapro from "../assets/work/v3/adg-phone-mediapro.webp";
 import adgPhoneStamp from "../assets/work/v3/adg-phone-stamp.webp";
 import adgPhoneRoute from "../assets/work/v3/adg-phone-route.webp";
 import adgSpecimenTt from "../assets/work/v3/adg-specimen-tt.svg";
@@ -214,9 +212,9 @@ export interface V3Image {
   height: number;
   /** a type specimen: drawn whole, never cropped */
   specimen?: boolean;
-  /** W-A1: the crop's object-position where the centre is not the subject (phone views; the desktop mosaic no longer crops) */
+  /** W-A1: the crop's object-position where the centre is not the subject (the tile's object-position under object-fit cover; R6 desktop mosaic and phone views) */
   focus?: string;
-  /** N4 P-L: a small app icon (the Tt specimen), the first tile of the desktop mosaic's top row */
+  /** N4 P-L: a small app icon (the Tt specimen), a tile of the desktop mosaic's entry cell */
   icon?: boolean;
   /** W-A1: the ground a specimen sits on (its own colour, so the tile reads as one) */
   ground?: string;
@@ -228,21 +226,9 @@ const LANDING_DESKTOP: V3Image = {
   width: 1919,
   height: 870,
 };
-const SHEET_DHUB: V3Image = {
-  src: adgSheetDhub,
-  alt: "ADG-ARC phone data sheet for DHub Barcelona: author, movement, year and address",
-  width: 539,
-  height: 869,
-};
 const PHONE_LANDING: V3Image = {
   src: adgPhoneLanding,
   alt: "ADG-ARC phone landing: “Arquitectura y tipografía en diálogo” with the Explorar Barcelona button",
-  width: 946,
-  height: 1615,
-};
-const PHONE_MEDIAPRO: V3Image = {
-  src: adgPhoneMediapro,
-  alt: "ADG-ARC phone detail for stop 14, Edifici Mediapro: a black and white photograph with yellow windows",
   width: 946,
   height: 1615,
 };
@@ -266,15 +252,24 @@ const SPECIMEN_TT: V3Image = {
   specimen: true,
 };
 
-/* The Featured mosaic. W-A1 (OPERATOR): one composition per featured
-   project and one square per project — the squares switch between featured
-   projects, and for now ADG-ARC is the only one. Its composition follows the
-   artboard's grammar: the Tt specimen (the project's icon, `icon`) leads the
-   top row, then the landing; the bottom row is four phone captures. N4 P-L
-   (OPERATOR): desktop tiles keep their natural aspect ratio (no crop) and the
-   two rows scroll sideways inside the frame; the specimen is drawn whole on
-   its own yellow. N3 C1: the spare captures left the bundle; their sources
+/* The Featured mosaic. R6 (OPERATOR): full-stage case-study composition, one
+   per featured project (the squares switch between featured projects; for now
+   ADG-ARC is the only one). The desktop mosaic is a 3-column grid of two equal
+   rows that fills the stage, with no sideways scroll. Story order, each tile
+   with its grid area (`area`, WorkMosaic's template): the subject (hero, the
+   photograph, column A across both rows); the entry (the Tt icon, never
+   cropped, then the landing, column B top); exploring (the map and the
+   Cotxeres de Sarrià sheet, column B bottom); on the street (the two phone
+   captures, column C). Tiles are object-fit cover, positioned by `focus`; the
+   specimen is drawn whole on its own yellow. Tile order is the spawn order of
+   the switch animation. The phone / tablet views read only `poster` and
+   `description`. N3 C1: the spare captures left the bundle; their sources
    stay in work_assets/images 4 we b/wrk_adg_arc for later compositions. */
+export interface FeaturedTile extends V3Image {
+  /** the grid area this tile fills (WorkMosaic's grid-template-areas); tiles sharing one sit side by side, in list order */
+  area: "hero" | "entry" | "explore" | "route" | "stamp";
+}
+
 export interface FeaturedProject {
   id: string;
   /** the registry project, for its case study */
@@ -282,8 +277,8 @@ export interface FeaturedProject {
   caption: string;
   year: string;
   category: string;
-  top: [V3Image, V3Image];
-  bottom: V3Image[];
+  /** R6: the desktop mosaic's tiles, in story order (and spawn order) */
+  tiles: FeaturedTile[];
   /** N4 P-J: the phone / tablet Featured view's short description (OPERATOR source text, condensed) */
   description: string;
   /** N4 P-J: the phone / tablet Featured view's one image */
@@ -301,9 +296,28 @@ export const FEATURED_PROJECTS: FeaturedProject[] = [
     caption: "ADG ARC - INTERACTIVE WEBSITE - ADG-FAD",
     year: "2026",
     category: "WEBSITE",
-    /* N4 P-L: the Tt icon leads the top row; the landing no longer needs `focus` (no crop on desktop) */
-    top: [{ ...SPECIMEN_TT, ground: "#FEED01", icon: true }, LANDING_DESKTOP],
-    bottom: [PHONE_MEDIAPRO, SHEET_DHUB, PHONE_STAMP, PHONE_ROUTE],
+    tiles: [
+      {
+        src: adgArcHero,
+        alt: "Architectural photograph of a modern building with striped facades, in black and white against a yellow sky",
+        width: 1080,
+        height: 1350,
+        focus: "50% 50%",
+        area: "hero",
+      },
+      { ...SPECIMEN_TT, ground: "#FEED01", icon: true, area: "entry" },
+      { ...LANDING_DESKTOP, focus: "50% 50%", area: "entry" },
+      {
+        src: adgArcShowcase2,
+        alt: "Screenshot of a map with a yellow detail panel for the building “Cotxeres de Sarrià”",
+        width: 1919,
+        height: 868,
+        focus: "50% 50%",
+        area: "explore",
+      },
+      { ...PHONE_ROUTE, focus: "50% 0%", area: "route" },
+      { ...PHONE_STAMP, focus: "50% 0%", area: "stamp" },
+    ],
     description:
       "Arquitectura y Tipografía en diálogo — a curated route by ADG-FAD for Barcelona 2026, World Capital of Architecture. Twenty Barcelona buildings are paired with contemporary typefaces to reveal what they share: geometry, rhythm, proportion, structure. We designed and built the explorable collection — map, data sheets and Passport — ten stops on the street with QR codes, ten online.",
     poster: PHONE_LANDING,

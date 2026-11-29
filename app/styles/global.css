@@ -503,6 +503,8 @@ main { display: block; outline: none; }
   display: flex;
   align-items: flex-start;
   margin-top: calc(98 * var(--u));
+  /* C2: flush with the logo's left edge (12px tap-target inset + ~2.5px artwork inset) */
+  margin-left: -14px;
 }
 .footer__social a {
   display: grid;
@@ -818,7 +820,7 @@ main { display: block; outline: none; }
   .footer__col--b { grid-area: b; }
   .footer__col--c { grid-area: c; }
   /* G7: phones, the social links sit under the link columns, left-aligned */
-  .footer__social { grid-area: s; justify-self: start; margin-top: 0; }
+  .footer__social { grid-area: s; justify-self: start; margin-top: 0; margin-left: -14px; }
   .footer__col--b > div,
   .footer__col--c > div,
   .footer__col--b a {
@@ -2409,32 +2411,18 @@ main { display: block; outline: none; }
 }
 .sv-ix__art { position: relative; }
 .rc { display: block; width: 100%; height: 100%; overflow: visible; }
+/* A1 (OPERATOR, Services): both cubes are hairlines. No dark bodies: every
+   path is a 0.75 px red stroke (non-scaling), the cubie faces unfilled; the
+   stickers are red at fill-opacity 0 / 0.5 / 1 (set by RubikCube in every mode) */
 .rc path { stroke: var(--ccdv-red); stroke-width: 0.75; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.rc .rc__body { fill: var(--ccdv-ink); stroke-opacity: 0.45; }
+.rc .rc__body { fill: none; stroke-opacity: 1; }
 .rc .rc__sticker { fill: var(--ccdv-red); }
 /* N5 round 2: the Services cover's cube (and the Home tile): red body, ink
    outline, no stickers */
 .rc--outline .rc__body { fill: var(--ccdv-red); stroke: var(--ccdv-ink); stroke-opacity: 1; stroke-width: 1px; }
 .rc--outline .rc__sticker { display: none; }
-/* R4 S3: the real cube (modes solve / shuffle): ink cubies, stickers in the six tints
-   of the CCDV red (tokens.css --rc-c0..5), a 1px hairline (data-illo) */
-.rc path { stroke-width: var(--stroke-illustration); }
-.rc--real .rc__sticker { fill-opacity: 1; stroke: none; }
-.rc--real .rc__c0 { fill: var(--rc-c0); }
-.rc--real .rc__c1 { fill: var(--rc-c1); }
-.rc--real .rc__c2 { fill: var(--rc-c2); }
-.rc--real .rc__c3 { fill: var(--rc-c3); }
-.rc--real .rc__c4 { fill: var(--rc-c4); }
-.rc--real .rc__c5 { fill: var(--rc-c5); }
 .rc--shuffle { cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
-/* A2 (OPERATOR): the cover's cube is see-through: no ink body, a thin red outline
-   per cubie, and semi-transparent red tints for the faces (scoped to the cover) */
-.sv-cv__art .rc .rc__body { fill: transparent; stroke-opacity: 0.7; }
-.sv-cv__art .rc--real .rc__sticker { fill-opacity: 0.45; }
-/* A1: a category's pattern fades its stickers in ~0.3 s (none under reduced motion) */
-@media (prefers-reduced-motion: no-preference) {
-  .rc--pattern .rc__sticker { transition: fill 0.3s ease; }
-}
+/* A2 (Services): no fade on the pattern stickers (the black module flickered) */
 /* the editorial column stays over the cube if a lean ever reaches it */
 .sv-ix__panel { position: relative; z-index: 1; }
 .sv-ix__head { position: relative; z-index: 1; }
@@ -2970,14 +2958,9 @@ main { display: block; outline: none; }
 /* the drawing takes no pointer except its cubes, and only a fine pointer (the
    throw, as the Formation pile); touch never does, so the page scrolls over it */
 .sv-ws__vx { display: block; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
-.sv-ws__wire { fill: none; stroke: var(--ccdv-ink); stroke-width: 0.8; }
-.sv-ws__wires[data-active="false"] { opacity: 0; }
 @media (hover: hover) and (pointer: fine) {
   .sv-ws__vx > g > use { pointer-events: auto; touch-action: none; cursor: grab; }
   .sv-ws__vx[data-dragging] use { cursor: grabbing; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .sv-ws__wires { transition: opacity var(--dur-short) var(--ease-out); }
 }
 /* the caption is plain text in the copy's style, under the chips */
 .sv-ws__caption { color: var(--ccdv-ink); }
@@ -2987,14 +2970,14 @@ main { display: block; outline: none; }
   .sv-ws { width: calc(1440 * var(--u)); margin-inline: auto; }
   /* one step: the red block's fit (908), so the block ends at the footer */
   .sv-ws__step { position: relative; height: calc(908 * var(--u)); }
-  /* the left block, 48 from the left edge, centred on the screen's midline; the
-     spread column moves left (--gx, as the other Services scenes) */
+  /* A4 (OPERATOR): the left block's 384 box centred on x360 (a quarter of the
+     1440 step), vertically centred; no spread translate */
   .sv-ws__text {
     position: absolute;
-    left: calc(48 * var(--u));
+    left: calc(360 * var(--u) - 192 * var(--u));
     top: 50%;
     width: calc(384 * var(--u));
-    translate: calc(-1 * var(--gx)) -50%;
+    translate: 0 -50%;
   }
   /* the Formation heading rules (.sv-fm__title: absolute, spread) do not apply here */
   .r11--services .sv-ws__title { position: static; translate: none; font-size: calc(120 * var(--u)); }
@@ -3004,14 +2987,15 @@ main { display: block; outline: none; }
   .sv-ws__chips { margin-top: calc(48 * var(--u)); }
   .sv-ws__caption { margin-top: calc(24 * var(--u)); }
   .sv-ws__join { margin-top: calc(24 * var(--u)); }
-  /* the drawing, 48 from the right edge, centred on the vertical midline */
+  /* A4 (OPERATOR): the drawing's 648 box centred on x1080 (three quarters of the
+     1440 step), vertically centred; no spread translate */
   .sv-ws__pile {
     position: absolute;
-    left: calc(744 * var(--u));
+    left: calc(1080 * var(--u) - 324 * var(--u));
     top: 50%;
     width: calc(648 * var(--u));
     aspect-ratio: 1;
-    translate: var(--gx) -50%;
+    translate: 0 -50%;
   }
   .sv-ws__vx { overflow: visible; }
   .sv-ws__sq { position: absolute; left: calc(48 * var(--u)); bottom: calc(48 * var(--u)); }
@@ -3567,7 +3551,7 @@ button.pv-card { cursor: pointer; }
   border: max(0.5px, calc(0.533 * var(--pv))) solid var(--ccdv-green);   /* phone card outline (desktop skin) */
   background: rgb(0 0 0 / 0.35);                       /* P1b (OPERATOR; CORR 20 -> 35 %) */
 }
-.pv-panel__index { position: absolute; line-height: 1; white-space: nowrap; }
+.pv-panel__index { line-height: 1; white-space: nowrap; }
 .pv-panel__art { position: absolute; }
 /* LS / iDS: the sources' dark art box */
 .pv-panel:not(.pv-panel--ccos) .pv-panel__art { overflow: hidden; background: var(--ccdv-ink); }
@@ -3817,17 +3801,32 @@ button.pv-card { cursor: pointer; }
      blur it. */
   .r11--products :is(.pv-cover, .pv-scene, .pv-next) { clip-path: inset(0); }
   .r11--products .pv-float {
-    --cube-s: 108svh;                        /* N4 P-M (OPERATOR, Figma): the hexagon is 90% of the screen height */
+    --cube-s: 120svh;                        /* B5: the centre pose (the scene's first step); side below */
     display: block;
     position: fixed;
     z-index: 0;
-    left: calc(91.5cqw - 0.5 * var(--cube-s));   /* centre 91.5% across, 48.5% down (was 88.7% / 42%) */
+    left: calc(70cqw - 0.5 * var(--cube-s));    /* B5: centre 70% across, 48.5% down */
     top: calc(48.5svh - 0.5 * var(--cube-s));
     width: var(--cube-s);
     height: var(--cube-s);
     translate: none;
     pointer-events: none;
     overflow: visible;
+    transition:
+      left 0.9s ease-in-out,
+      top 0.9s ease-in-out,
+      width 0.9s ease-in-out,
+      height 0.9s ease-in-out;
+  }
+  /* B5: the side pose, once the root carries data-cube="side" (products.tsx):
+     N4 P-M (OPERATOR, Figma): the hexagon is 90% of the screen height, centre
+     91.5% across and 48.5% down */
+  .r11--products[data-cube="side"] .pv-float {
+    --cube-s: 108svh;
+    left: calc(91.5cqw - 0.5 * var(--cube-s));
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .r11--products .pv-float { transition: none; }
   }
   /* A10 (OPERATOR): full strength, as the phone cube (was 0.55) */
   .r11--products .pv-products { position: relative; z-index: 1; }
@@ -3865,7 +3864,14 @@ button.pv-card { cursor: pointer; }
     margin-inline: auto;
     padding: calc(120 * var(--pv)) calc(51.2 * var(--pv));
   }
-  .pv-code__title { width: max-content; padding-right: calc(5 * var(--pv)); }
+  /* B4: the chip padding for the title and the topic labels (the shared
+     .r11--products .pv-chip padding would also reach the cover's Whois chip,
+     so it is scoped here); this supersedes the title's old padding-right */
+  .r11--products :is(.pv-code__title, .pv-topic__label) {
+    padding: calc(4 * var(--pv)) calc(10 * var(--pv)) calc(4 * var(--pv)) calc(6 * var(--pv));
+    min-height: calc(28 * var(--pv));
+  }
+  .pv-code__title { width: max-content; }
   /* R4 P2: the tab list is phone-only (R3 regression: it had merged into the topics grid rule) */
   .pv-code__tabs { display: none; }
   .pv-code__topics {
@@ -3904,14 +3910,19 @@ button.pv-card { cursor: pointer; }
   }
   .pv-products__title { font-size: calc(74.67 * var(--pv)); }
   /* P3 (OPERATOR): desktop shows the card list as one column, centred (887 wide, the old panel's width) */
+  /* B1: the cards stack in column 1 (3 x 158.2 + 2 x 24 = 522.6 wide, as before),
+     one per row on a 24 gap; the panel sits in column 2 across the three rows */
   .pv-rail {
-    grid-template-columns: repeat(3, calc(158.2 * var(--pv))) minmax(0, 1fr);
+    grid-template-columns: calc(522.6 * var(--pv)) minmax(0, 1fr);
     column-gap: calc(24 * var(--pv));
+    row-gap: calc(24 * var(--pv));
     margin-top: calc(34.4 * var(--pv));
   }
   .pv-rail__slot { display: contents; }
-  /* CORR04: three cards in columns 1-3; P2 CORR01: column 4 (the panel) takes the rest */
-  .pv-rail__slot > .pv-card { grid-row: 1; }
+  .pv-rail__slot > .pv-card { grid-column: 1; }
+  .pv-rail__slot:nth-child(1) > .pv-card { grid-row: 1; }
+  .pv-rail__slot:nth-child(2) > .pv-card { grid-row: 2; }
+  .pv-rail__slot:nth-child(3) > .pv-card { grid-row: 3; }
   /* CORR05 (OPERATOR): two columns — the three cards on the left (columns
      1-3), the open panel beside them in columns 4-8 (887 wide) on the cards'
      row, top-aligned; switching slots cross-fades in that one cell (the
@@ -3924,8 +3935,8 @@ button.pv-card { cursor: pointer; }
      opacity. The row opens at full height at once (the wipe is the reveal) and
      collapses only after the wipe on close. */
   .pv-drop {
-    grid-row: 1;
-    grid-column: 4 / -1;
+    grid-row: 1 / span 3;
+    grid-column: 2;
     align-self: start;
     opacity: 1;
     transition:
@@ -3953,12 +3964,17 @@ button.pv-card { cursor: pointer; }
     .pv-drop .pv-panel,
     .pv-drop[data-open="true"] .pv-panel { transition: none; }
   }
-  .pv-card { height: calc(263 * var(--pv)); }
-  /* the frame starts 8 under the name bar (the phone card's gap) and ends 10 above the status line */
-  .pv-card__art { left: 0; right: 0; top: calc(34.68 * var(--pv)); height: calc(150 * var(--pv)); }
-  .pv-card__status { left: 0; right: 0; text-align: center; top: calc(194.5 * var(--pv)); }
-  .pv-card__icon { left: 50%; top: calc(104.54 * var(--pv)); width: calc(var(--icon-w) * var(--pv)); }
-  .pv-card--ccos .pv-card__icon { top: calc(115.44 * var(--pv)); }
+  /* B1: a wide row card, (545.31 - 48) / 3 = 165.77 tall: the green name bar on
+     top (26.68), the art strip below it (34.68 down, 104.05 tall, so it ends
+     at 138.73), the icon centred in that strip and the status line at the
+     foot (10 up from the bottom, 7.04 tall, so 10 under the strip) */
+  .pv-card { height: calc(165.77 * var(--pv)); }
+  /* the strip starts 8 under the name bar (the phone card's gap) */
+  .pv-card__art { left: 0; right: 0; top: calc(34.68 * var(--pv)); height: calc(104.05 * var(--pv)); }
+  .pv-card__status { left: 0; right: 0; top: auto; bottom: calc(10 * var(--pv)); text-align: center; }
+  /* centre on the strip: 34.68 + 104.05 / 2 = 86.71 (replaces the per-kind
+     tops; the CC.OS offset is dropped with them, so every icon is centred) */
+  .pv-card__icon { left: 50%; top: calc(86.71 * var(--pv)); translate: -50% -50%; width: calc(var(--icon-w) * var(--pv)); }
 
   /* CORR05: 887 wide, at least the cards' 263 tall, growing with its copy:
      copy column 380 at 36.34 (title 35.2, body 17.6 / 22; CTA 13.07 on an 18
@@ -3972,7 +3988,8 @@ button.pv-card { cursor: pointer; }
     padding: calc(55.37 * var(--pv)) calc(36.34 * var(--pv)) calc(36.3 * var(--pv)) calc(36.34 * var(--pv));
     border-top-right-radius: calc(12.09 * var(--pv));
   }
-  .pv-panel__index { left: calc(13 * var(--pv)); top: calc(10.8 * var(--pv)); font-size: max(7px, calc(7.04 * var(--pv))); }
+  /* B2: the index is inline at the start of the title line, 8 before the title */
+  .pv-panel__index { margin-right: calc(8 * var(--pv)); font-size: max(7px, calc(7.04 * var(--pv))); }
   /* N4 P-L (OPERATOR): the art is the right half, from the copy column's end
      (36.34 + 380) to the right padding over the inner height, each piece
      centred and sized to ~70-80% of the box's short side (cqmin), with no dark
@@ -4002,7 +4019,8 @@ button.pv-card { cursor: pointer; }
      backdrop re-rasterised by repaints nearby) — own layers, contained paint */
   .pv-card { isolation: isolate; transform: translateZ(0); }
   .pv-panel--ls .pv-panel__art { contain: paint; }
-  .pv-panel__copy { width: calc(380 * var(--pv)); }
+  /* B3: the copy is 356 wide, so a 24 gutter stands before the art box (36.34 + 356 + 24 = 416.34) */
+  .pv-panel__copy { width: calc(356 * var(--pv)); min-width: 0; overflow-wrap: anywhere; }
   .pv-panel__title { font-size: max(11px, calc(17.6 * var(--pv))); line-height: calc(22 * var(--pv)); }
   .pv-panel__body { font-size: max(11px, calc(17.6 * var(--pv))); line-height: calc(22 * var(--pv)); }
   .pv-panel__title + .pv-panel__body { margin-top: calc(35.5 * var(--pv)); }
@@ -4013,6 +4031,7 @@ button.pv-card { cursor: pointer; }
     padding-inline: calc(12 * var(--pv));
     font-size: max(11px, calc(13.2 * var(--pv)));
     line-height: 1;
+    white-space: normal;   /* B3: the label may wrap (the height is still fixed) */
   }
 }
 
@@ -4921,17 +4940,29 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
 
 /* --- Featured -------------------------------------------------------------- */
 .wv3-feature { display: grid; grid-template-rows: minmax(0, 1fr) auto; row-gap: calc(8 * var(--u)); box-sizing: border-box; }
-/* N4 P-L (OPERATOR): the mosaic is a horizontal scroller in a rounded frame, two
-   equal rows; every tile keeps its image's own ratio (--ar, set by the tile) */
-.wv3-mosaic { min-height: 0; height: 100%; margin: 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; border-radius: calc(12 * var(--u)); scrollbar-width: thin; }
-.wv3-mosaic__grid { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); gap: calc(8 * var(--u)); width: max-content; height: 100%; }
-.wv3-mosaic__row { display: flex; gap: calc(8 * var(--u)); height: 100%; min-height: 0; }
-.wv3-mosaic__tile { position: relative; flex: none; height: 100%; aspect-ratio: var(--ar); min-height: 0; overflow: hidden; border-radius: calc(12 * var(--u)); background: var(--wv3-ink); }
+/* R6 (OPERATOR): the mosaic is a full-stage case-study composition in a rounded
+   frame: 3 columns (1.6 / 2.2 / 0.59) x 2 equal rows, gap 8u, no sideways scroll.
+   Column A holds the subject (hero) across both rows; column B the entry (the Tt
+   icon and the landing side by side in the top cell) over the exploring sheet;
+   column C the two street phones. Each tile is cropped to its cell (cover). */
+.wv3-mosaic { min-height: 0; height: 100%; margin: 0; overflow: hidden; border-radius: calc(12 * var(--u)); }
+.wv3-mosaic__grid {
+  display: grid;
+  grid-template-columns: 1.6fr 2.2fr 0.59fr;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "hero entry route"
+    "hero explore stamp";
+  gap: calc(8 * var(--u));
+  height: 100%;
+}
+.wv3-mosaic__cell { display: flex; gap: calc(8 * var(--u)); min-width: 0; min-height: 0; }
+.wv3-mosaic__tile { position: relative; flex: 1 1 0; min-width: 0; height: 100%; min-height: 0; overflow: hidden; border-radius: calc(12 * var(--u)); background: var(--wv3-ink); }
 .wv3-mosaic__tile img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .wv3-mosaic__tile[data-specimen] { background: var(--ground, var(--ccdv-panel)); }
 .wv3-mosaic__tile[data-specimen] img { box-sizing: border-box; padding: calc(24 * var(--u)); object-fit: contain; }
-/* N4 P-L: the Tt specimen is the project's app icon, small, leading the top row */
-.wv3-mosaic__tile[data-icon] { width: calc(96 * var(--u)); height: calc(96 * var(--u)); aspect-ratio: 1; align-self: flex-start; border-radius: 22%; }
+/* N4 P-L: the Tt specimen is the project's app icon, small, leading the entry cell (never cropped) */
+.wv3-mosaic__tile[data-icon] { flex: none; width: calc(96 * var(--u)); height: calc(96 * var(--u)); align-self: flex-start; border-radius: 22%; }
 .wv3-mosaic__tile[data-icon] img { padding: calc(10 * var(--u)); }
 .wv3-feature__foot { display: flex; align-items: center; justify-content: space-between; gap: calc(16 * var(--u)); min-height: calc(18 * var(--u)); }
 .wv3-feature__caption { padding: calc(3 * var(--u)) calc(4 * var(--u)); background: var(--ccdv-panel); white-space: nowrap; }

@@ -1,29 +1,45 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { Link } from "react-router";
-import { FEATURED_PROJECTS, workcaseHref, type V3Image } from "../../data/workProjects";
+import { FEATURED_PROJECTS, workcaseHref, type FeaturedTile } from "../../data/workProjects";
 import { index } from "../../motion/studioMotion";
 
 /* N3 Work V3 Featured canvas (OPERATOR, WORK V3.svg). The artboard's black
    boxes are only its compositional language: the tiles are the real ADG-ARC
    captures (FEATURED_PROJECTS). W-A1 (OPERATOR): one composition per featured
-   project. N4 P-L (OPERATOR, desktop >= 1024): tiles keep their natural
-   aspect ratio (`--ar`, no crop) with 12u corners; the two rows (the Tt icon
-   and the landing on top, four phone captures below) scroll sideways inside
-   the frame (`data-deck-hscroll`), and the Work deck's wheel handling moves
-   the mosaic first, the deck only at its end or start. The icon tile
-   (`data-icon`) is a small app icon, not a full tile. One square per featured
-   project; the open square is the one shown, and a switch fades the canvas
-   out and brings the new tiles up in order (instant under reduced motion).
+   project. R6 (OPERATOR): full-stage case-study mosaic. On desktop (>= 1024)
+   the mosaic fills the stage: a 3-column grid of two equal rows, with no
+   sideways scroll. Story order: the subject (column A, both rows); the entry
+   (the Tt icon, never cropped, then the landing, column B top); exploring (the
+   map sheet, column B bottom); on the street (two phone captures, column C).
+   Each tile takes its grid area from its own `area` and is cropped to its cell
+   (object-fit cover, positioned by `focus`); the specimen is drawn whole. The
+   icon tile (`data-icon`) is a small app icon, not a full tile. `data-deck-hscroll`
+   is kept (decision R6): the mosaic no longer scrolls, so the deck's wheel
+   handling never finds a sideways strip and the wheel moves the deck. One square
+   per featured project; the open square is the one shown, and a switch fades the
+   canvas out and brings the new tiles up in order (instant under reduced motion).
    For now ADG-ARC is the only featured project. The caption opens its case. */
 
 const SWITCH_OUT_MS = 250;
 
-function Tile({ image, eager, i }: { image: V3Image; eager: boolean; i: number }) {
-  /* N4 P-L: the tile's box takes the image's own ratio, so the image is never cropped */
+/* the tiles of one grid area, in list order (they sit side by side in the cell) */
+function groupByArea(tiles: FeaturedTile[]) {
+  const cells: { area: string; tiles: { image: FeaturedTile; i: number }[] }[] = [];
+  tiles.forEach((image, i) => {
+    let cell = cells.find((entry) => entry.area === image.area);
+    if (!cell) {
+      cell = { area: image.area, tiles: [] };
+      cells.push(cell);
+    }
+    cell.tiles.push({ image, i });
+  });
+  return cells;
+}
+
+function Tile({ image, eager, i }: { image: FeaturedTile; eager: boolean; i: number }) {
   const style = {
     ...index(i),
-    "--ar": `${image.width} / ${image.height}`,
     ...(image.ground ? { "--ground": image.ground } : null),
   } as CSSProperties;
   return (
@@ -40,6 +56,7 @@ function Tile({ image, eager, i }: { image: V3Image; eager: boolean; i: number }
         height={image.height}
         loading={eager ? "eager" : "lazy"}
         decoding="async"
+        style={image.focus ? { objectPosition: image.focus } : undefined}
       />
     </div>
   );
@@ -75,16 +92,14 @@ export function WorkMosaic({ reduced }: { reduced: boolean }) {
     <section className="wv3-feature" aria-label="Featured">
       <figure className="wv3-mosaic" data-phase={phase} data-deck-hscroll aria-labelledby="wv3-caption">
         <div className="wv3-mosaic__grid" key={project.id}>
-          <div className="wv3-mosaic__row wv3-mosaic__row--top">
-            {project.top.map((image, i) => (
-              <Tile key={image.src} image={image} eager i={i} />
-            ))}
-          </div>
-          <div className="wv3-mosaic__row wv3-mosaic__row--bottom">
-            {project.bottom.map((image, i) => (
-              <Tile key={image.src} image={image} eager={false} i={i + 2} />
-            ))}
-          </div>
+          {groupByArea(project.tiles).map((cell) => (
+            <div key={cell.area} className="wv3-mosaic__cell" style={{ gridArea: cell.area }}>
+              {cell.tiles.map(({ image, i }) => (
+                /* the first three tiles (subject, entry) are above the fold: eager */
+                <Tile key={image.src} image={image} eager={i < 3} i={i} />
+              ))}
+            </div>
+          ))}
         </div>
       </figure>
 

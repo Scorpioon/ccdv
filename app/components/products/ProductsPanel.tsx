@@ -17,14 +17,15 @@ export function ProductsPanel({ index, panel }: Pick<ProductsEntry, "index" | "p
   const link = useTransitionLink();
   return (
     <article className={`pv-panel pv-panel--${panel.art}`} aria-labelledby={`pv-panel-title-${index}`}>
-      <span className="pv-panel__index" aria-hidden="true">
-        [ {index} ]
-      </span>
       <div className="pv-panel__art">
         <ProductsPanelArt art={panel.art} />
       </div>
       <div className="pv-panel__copy">
+        {/* B2: the index sits inline at the start of the title line (desktop, global.css) */}
         <h3 className="pv-panel__title" id={`pv-panel-title-${index}`}>
+          <span className="pv-panel__index" aria-hidden="true">
+            [ {index} ]
+          </span>
           {panel.title}
         </h3>
         {panel.body.map((line) => (

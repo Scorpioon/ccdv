@@ -32,6 +32,10 @@ import { DEFAULT_SERVICE_CATEGORY_ID, SERVICE_CATEGORIES } from "../../data/serv
 import { SERVICE_CATEGORY_LEADS } from "../../data/servicesScenes";
 import { index } from "../../motion/studioMotion";
 
+/* A2 (Services): the pattern cube's slight rest lean (Home's pose), so the
+   slab depth sort is not degenerate at the identity view */
+const PATTERN_REST = { rx: 0.3, ry: -0.4 };
+
 const DEFAULT_INDEX = Math.max(
   0,
   SERVICE_CATEGORIES.findIndex((category) => category.id === DEFAULT_SERVICE_CATEGORY_ID),
@@ -121,6 +125,7 @@ export function ServiceIndex({ reduced, titleId }: { reduced: boolean; titleId: 
           category={active}
           service={selected}
           reduced={reduced}
+          rest={PATTERN_REST}
         />
       </div>
 

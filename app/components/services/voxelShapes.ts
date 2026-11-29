@@ -77,7 +77,9 @@ export const TOOLMAKING_SHAPES: readonly VoxelShape[] = [
 ];
 
 /* --- the Formation pile (SERVICES_v2 coordinates, 1536 artboard) ------------ */
-/* the pile as drawn: Group 336-1's cluster at 2.0932, ghosts as drawn */
+/* the pile as drawn: Group 336-1's cluster at 2.0932, ghosts as drawn; A4
+   (OPERATOR): origin re-centred so the cluster's box (fit's convention) centres on
+   (768, 3727), was (491, 3354) */
 const PILE_CLUSTER: VoxelShape = shift(
   [
     [184.874, 151], [221.874, 189], [110.874, 21, true], [36.874, 150], [184.874, 108],
@@ -85,8 +87,8 @@ const PILE_CLUSTER: VoxelShape = shift(
     [221.874, 43, true], [36.874, 64], [184.874, 194], [110.874, 193], [147.874, 226, true],
   ],
   2.0932,
-  491.0,
-  3354,
+  497.194,
+  3400.766,
   2.0932,
 );
 /* R1 CORR01 round 3 (OPERATOR): the pile rains between four formations again,

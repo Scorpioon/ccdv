@@ -84,6 +84,27 @@ export default function Products() {
   // A3: one gesture, one rise; N4 P-M: the cover rests on a second page (as Studio / Services), then rises into the module
   useStepScroll(rootRef, ".pin-snap, .step", reduced, { onStep });
   useEffect(reroll, [reroll]);
+  // B5: the floating cube takes its side pose once the module's pin marker is in the screen's upper half (desktop, global.css)
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const marker = root.querySelector<HTMLElement>(".pin-snap");
+      if (!marker) return;
+      root.dataset.cube = marker.getBoundingClientRect().top <= 0.5 * window.innerHeight ? "side" : "centre";
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   return (
     <div className="r11 r11--products page-snap" ref={rootRef}>

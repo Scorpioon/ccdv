@@ -32,8 +32,8 @@ import { indexGrids } from "../../data/servicesVoxels";
 import type { VoxelGrid } from "../../data/servicesVoxels";
 /* R4 S3, A1: three modes.
      grid     (default; Home) the A11 / A12 behaviour above, unchanged;
-     pattern  a real cube (six face colours, --rc-c0..5) showing the Service
-              Index's category pattern (PATTERNS below). A new category applies
+     pattern  a cube (hairline cubies, stickers at levels 0 / 0.5 / 1) showing
+              the Service Index's category pattern (PATTERNS below). A new category applies
               its pattern at once; a new service in the same category plays 4
               random 0.18 s moves. No category turns, no idle layer turn;
      shuffle  the same real cube at the solved state; a click or tap queues 8
@@ -45,7 +45,7 @@ type Axis = 0 | 1;
 type Sign = 1 | -1;
 interface Face {
   n: V;
-  f: number; // grid: sticker fill 0 / 0.5 / 1; pattern and shuffle: face colour 0..5
+  f: number; // sticker fill-opacity 0 / 0.5 / 1 in every mode
 }
 interface Cubie {
   p: V;
@@ -119,31 +119,39 @@ function buildCube(front: VoxelGrid, top: VoxelGrid, right: VoxelGrid): Cubie[] 
   return cubies;
 }
 
+/* sticker levels (A1, Services): the fill-opacity of a sticker in every mode */
+const LEVEL: readonly number[] = [0, 0.5, 1];
 /* R4: a solved real cube: every outer face carries its side's colour 0..5
    (+x, -x, +y, -y, +z, -z) */
 const SIDE_COLOUR = (n: V) => (n[0] !== 0 ? (n[0] > 0 ? 0 : 1) : n[1] !== 0 ? (n[1] > 0 ? 2 : 3) : n[2] > 0 ? 4 : 5);
+/* A1 (Services): the six former face tints, now levels. Colour 0 (full red) ->
+   1; colour 1 (75% red) -> 0.5; colour 2 (50% red, light) -> 0; colours 3, 4, 5
+   (80 / 60 / 40% red, ink) -> 0.5. Indexed by SIDE_COLOUR (+x, -x, +y, -y, +z, -z). */
+const SIDE_LEVEL = [1, 0.5, 0, 0.5, 0.5, 0.5];
 function buildSolved(): Cubie[] {
   const cubies = buildCube(indexGrids("strategy")[0], indexGrids("strategy")[1], indexGrids("strategy")[2]);
-  for (const c of cubies) for (const fc of c.faces) fc.f = SIDE_COLOUR(fc.n);
+  for (const c of cubies) for (const fc of c.faces) fc.f = SIDE_LEVEL[SIDE_COLOUR(fc.n)];
   return cubies;
 }
 /* A1 (OPERATOR): the Service Index's five category patterns, explicit sticker
-   colourings (not move sequences; not reachable by legal moves). Each pattern is
-   six faces in DIRS order (+x, -x, +y, -y, +z, -z) of nine colour digits, 0..5
-   (the --rc-c0..5 tints), read row-major, top row first, left to right, as the
-   face is seen from outside (stickerCell). The nine digits serve every face.
-     0 Strategy    checkerboard
-     1 Product     cross (plus)
-     2 Experience  stripes
-     3 AI / R&D    cube in cube (outer ring; centre differs)
-     4 Automation  spots (centre differs) */
+   levels (not move sequences; not reachable by legal moves). Each pattern is
+   six faces in DIRS order (+x, -x, +y, -y, +z, -z) of nine level digits, read
+   row-major, top row first, left to right, as the face is seen from outside
+   (stickerCell). The nine digits serve every face. A digit indexes LEVEL:
+   0 blank (fill-opacity 0), 1 half (0.5), 2 full (1). The former tint digits
+   map as SIDE_LEVEL does: old 0 -> 2, 1 -> 1, 2 -> 0, 3 -> 1, 4 -> 1, 5 -> 1.
+     0 Strategy    checkerboard (old 040404040)
+     1 Product     cross, plus (old 404000404)
+     2 Experience  stripes (old 000111222)
+     3 AI / R&D    cube in cube (old 333303333; outer ring; centre differs)
+     4 Automation  spots (old 222252222; centre differs) */
 const SAME_ON_ALL_FACES = (nine: string) => [nine, nine, nine, nine, nine, nine];
 const PATTERNS: readonly (readonly string[])[] = [
-  SAME_ON_ALL_FACES("040404040"),
-  SAME_ON_ALL_FACES("404000404"),
-  SAME_ON_ALL_FACES("000111222"),
-  SAME_ON_ALL_FACES("333303333"),
-  SAME_ON_ALL_FACES("222252222"),
+  SAME_ON_ALL_FACES("212121212"),
+  SAME_ON_ALL_FACES("121222121"),
+  SAME_ON_ALL_FACES("222111000"),
+  SAME_ON_ALL_FACES("111121111"),
+  SAME_ON_ALL_FACES("000010000"),
 ];
 const patternOf = (category: number) => PATTERNS[Math.max(0, Math.min(PATTERNS.length - 1, category))];
 /* a sticker's cell: row-major, top row first, left to right, as seen from outside */
@@ -157,7 +165,7 @@ function paintPattern(cubies: Cubie[], pattern: readonly string[]) {
   for (const c of cubies) {
     for (const fc of c.faces) {
       const face = pattern[DIRS.findIndex((d) => same(d, fc.n))];
-      fc.f = Number(face[stickerCell(c.p, fc.n)]);
+      fc.f = LEVEL[Number(face[stickerCell(c.p, fc.n)])];
     }
   }
 }
@@ -264,8 +272,11 @@ function square(m: Mat3, center: V, n: V, h: number) {
 
 /* painter's order: during a layer turn the cube is three slabs along the turn
    axis (separated by planes, drawn far to near); inside a slab, cubies far to
-   near; each cubie's front-facing faces with their stickers */
-function scene(cubies: Cubie[], view: Mat3, move: Move | null, angle: number): Quad[] {
+   near; each cubie's front-facing faces with their stickers. outerOnly (A1, the
+   cover): a face is drawn only where its cubie sits on the cube's outer layer
+   along that face's normal, so inner faces do not stack */
+const axisOf = (n: V) => (n[0] !== 0 ? 0 : n[1] !== 0 ? 1 : 2);
+function scene(cubies: Cubie[], view: Mat3, move: Move | null, angle: number, outerOnly = false): Quad[] {
   const turning = move ? mul(view, rotAxis(move.axis, move.s * angle)) : view;
   const slabDepth = (slab: number) =>
     move && move.layer !== null ? apply(view, move.axis === 0 ? [slab, 0, 0] : [0, slab, 0])[2] : 0;
@@ -280,6 +291,7 @@ function scene(cubies: Cubie[], view: Mat3, move: Move | null, angle: number): Q
   for (const { c, m } of items) {
     for (const n of DIRS) {
       if (apply(m, n)[2] <= 1e-6) continue;
+      if (outerOnly && c.p[axisOf(n)] !== n[axisOf(n)]) continue;
       quads.push({ d: square(m, c.p, n, HALF), sticker: false, f: 0 });
       const fc = c.faces.find((x) => same(x.n, n));
       if (fc) quads.push({ d: square(m, c.p, n, INSET), sticker: true, f: fc.f });
@@ -362,10 +374,15 @@ export function RubikCube({
       still: false,
     };
   }
+  /* shuffle (the cover) draws the outer surface only; grid and pattern draw every face */
+  const sceneOf = (cubies: Cubie[], view: Mat3, move: Move | null, angle: number) =>
+    scene(cubies, view, move, angle, mode === "shuffle");
   /* the server and the first paint: the cube at rest */
   const firstQuads = useRef<Quad[] | null>(null);
-  if (!firstQuads.current) firstQuads.current = scene(sim.current.cubies, leanView(rest.rx, rest.ry), null, 0);
+  if (!firstQuads.current) firstQuads.current = sceneOf(sim.current.cubies, leanView(rest.rx, rest.ry), null, 0);
 
+  /* per path: the class and fill-opacity last written, so a frame sets only what changed */
+  const painted = useRef<({ cls: string; op: string } | undefined)[]>([]);
   const write = (quads: Quad[]) => {
     pathRefs.current.forEach((path, i) => {
       if (!path) return;
@@ -375,13 +392,13 @@ export function RubikCube({
         return;
       }
       path.setAttribute("d", q.d);
-      if (mode !== "grid") {
-        path.setAttribute("class", q.sticker ? `rc__sticker rc__c${q.f}` : "rc__body");
-        path.setAttribute("fill-opacity", "1");
-        return;
-      }
-      path.setAttribute("class", q.sticker ? "rc__sticker" : "rc__body");
-      path.setAttribute("fill-opacity", q.sticker ? q.f.toFixed(2) : "1");
+      const cls = q.sticker ? "rc__sticker" : "rc__body";
+      const op = q.sticker ? q.f.toFixed(2) : "1";
+      const last = painted.current[i];
+      if (last && last.cls === cls && last.op === op) return;
+      path.setAttribute("class", cls);
+      path.setAttribute("fill-opacity", op);
+      painted.current[i] = { cls, op };
     });
   };
 
@@ -394,7 +411,7 @@ export function RubikCube({
     s.category = category;
     if (reduced) {
       paintFront(s.cubies, front);
-      write(scene(s.cubies, leanView(rest.rx, rest.ry), null, 0));
+      write(sceneOf(s.cubies, leanView(rest.rx, rest.ry), null, 0));
       return;
     }
     s.wanted = { target: front, dir: dir === 0 && s.wanted ? s.wanted.dir : dir };
@@ -422,14 +439,14 @@ export function RubikCube({
         s.move = null;
         s.pending = null;
         paintPattern(s.cubies, patternOf(category));
-        write(scene(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
+        write(sceneOf(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
       }
       return;
     }
     const moves = randomMoves(s.queue[s.queue.length - 1] ?? s.move, SERVICE_SHUFFLE_N);
     if (reduced) {
       for (const m of moves) finish(s.cubies, m);
-      write(scene(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
+      write(sceneOf(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
       return;
     }
     s.queue.push(...moves);
@@ -443,7 +460,7 @@ export function RubikCube({
     const moves = randomMoves(s.queue[s.queue.length - 1] ?? s.move);
     if (reduced) {
       for (const m of moves) finish(s.cubies, m);
-      write(scene(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
+      write(sceneOf(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
       return;
     }
     s.queue.push(...moves);
@@ -496,7 +513,7 @@ export function RubikCube({
       const busy = !!s.move || s.queue.length > 0 || settling;
       if (!busy && s.still) return;
       s.still = !busy;
-      write(scene(s.cubies, leanView(s.pose.rx, s.pose.ry), s.move, angle));
+      write(sceneOf(s.cubies, leanView(s.pose.rx, s.pose.ry), s.move, angle));
     },
     () => {
       const s = sim.current;
@@ -516,7 +533,7 @@ export function RubikCube({
       s.clock = 0;
       s.nextAt = 0;
       s.still = false;
-      write(scene(s.cubies, leanView(rest.rx, rest.ry), null, 0));
+      write(sceneOf(s.cubies, leanView(rest.rx, rest.ry), null, 0));
     },
   );
 
@@ -567,7 +584,7 @@ export function RubikCube({
   return (
     <svg
       ref={svgRef}
-      className={`rc${mode === "grid" ? "" : " rc--real"}${mode === "pattern" ? " rc--pattern" : ""}${mode === "shuffle" ? " rc--shuffle" : ""}${className ? " " + className : ""}`}
+      className={`rc${mode === "pattern" ? " rc--pattern" : ""}${mode === "shuffle" ? " rc--shuffle" : ""}${className ? " " + className : ""}`}
       data-illo=""
       onClick={mode === "shuffle" ? shuffle : undefined}
       viewBox={mode === "pattern" ? "-240 -240 480 480" : "-270 -270 540 540"} fill="none" aria-hidden="true" focusable="false">
@@ -579,9 +596,9 @@ export function RubikCube({
             ref={(node) => {
               pathRefs.current[i] = node;
             }}
-            className={q?.sticker ? (mode === "grid" ? "rc__sticker" : `rc__sticker rc__c${q.f}`) : "rc__body"}
+            className={q?.sticker ? "rc__sticker" : "rc__body"}
             d={q?.d ?? ""}
-            fillOpacity={q ? (q.sticker && mode === "grid" ? q.f : 1) : undefined}
+            fillOpacity={q ? (q.sticker ? q.f : 1) : undefined}
           />
         );
       })}
