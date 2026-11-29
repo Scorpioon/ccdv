@@ -34,6 +34,7 @@ const NAV_IDLE_MIN_SCROLL = 50; // px: the M1 bar's height; nearer the top the b
 const PEEK_EDGE = 70; // px from the top edge that reveals the bar (A1)
 const PEEK_SLACK = 24; // px below the bar before it is let go
 const PEEK_HIDE_MS = 250;
+const NAV_REHIDE_MS = 5000; // R5 (OPERATOR): desktop bar hides again this long after a scroll up
 const TOUCH_FLIP_PX = 24; // N6 R2: a finger must travel this far one way before the bar changes (micro reversals twitched it)
 const INPUT_RECENT_MS = 1400; // A12: a scroll this soon after wheel / key / touch is that input's (a step of up to 1.2 s included)
 const SCROLL_ONLY_MIN = 40; // px: A12, a scroll with no input behind it (scrollbar) must travel this far
@@ -245,8 +246,9 @@ export function useNavIdle(rootRef: RefObject<HTMLElement | null>) {
     if (!root || !chrome) return;
     claimBar(root);
     /* A9 (OPERATOR): summon-only. Stepping or scrolling down hides the bar,
-       up (or the page's end) shows it; no idle timer, so a step down never
-       flashes it in. A12 (OPERATOR: it still popped up): the direction is the
+       up (or the page's end) shows it; no idle timer on the way down, so a
+       step down never flashes it in (R5: on desktop an up input starts a 5 s
+       re-hide timer, see below). A12 (OPERATOR: it still popped up): the direction is the
        reader's INPUT — wheel, keys, a finger — not the scroll offset, which
        also moves by itself (the stepper's settle glide, scroll anchoring,
        curtains covering) and read as "up". Only without recent input (a
@@ -254,7 +256,14 @@ export function useNavIdle(rootRef: RefObject<HTMLElement | null>) {
     let lastY = window.scrollY;
     let lastInput = -Infinity;
     let touchY: number | null = null;
+    /* R5 (OPERATOR): after a scroll up, the bar hides again after 5 s
+       (desktop only). Any further state change or input restarts or cancels
+       it; hover and focus-within keep the bar shown in the CSS regardless. */
+    const desktop = window.matchMedia("(width >= 1024px)");
+    let reHideTimer = 0;
     const setHidden = (hidden: boolean) => {
+      window.clearTimeout(reHideTimer);
+      reHideTimer = 0;
       if (barOwner !== root || barHeld) return;
       if (peeking) idleBeforePeek = hidden;
       else chrome.toggleAttribute("data-nav-idle", hidden);
@@ -262,6 +271,12 @@ export function useNavIdle(rootRef: RefObject<HTMLElement | null>) {
     const intent = (down: boolean) => {
       lastInput = performance.now();
       setHidden(down);
+      if (!down && desktop.matches) {
+        reHideTimer = window.setTimeout(() => {
+          reHideTimer = 0;
+          setHidden(true);
+        }, NAV_REHIDE_MS);
+      }
     };
 
     /* A1: `data-nav-peek` shows the bar on demand. Mouse: the cursor within
@@ -379,6 +394,7 @@ export function useNavIdle(rootRef: RefObject<HTMLElement | null>) {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.clearTimeout(peekTimer);
+      window.clearTimeout(reHideTimer);
       if (barOwner === root) {
         chrome.removeAttribute("data-nav-idle");
         chrome.removeAttribute("data-nav-peek");

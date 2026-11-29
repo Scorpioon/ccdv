@@ -460,6 +460,8 @@ main { display: block; outline: none; }
 /* footer lockup: 26.08 gear then the inline pixel block, x48..191.83 */
 .footer__mark {
   position: relative;
+  grid-column: 1;
+  grid-row: 1;
   margin-top: calc(48 * var(--u));
   width: calc(143.83 * var(--u));
   height: calc(26.17 * var(--u));
@@ -491,12 +493,16 @@ main { display: block; outline: none; }
   white-space: nowrap;
 }
 
-/* G7: social links, the last footer track on desktop (justify-self end) */
+/* G7: social links, desktop: under the lockup in track 1, left-aligned with it
+   (the same cell as .footer__mark, 24 below the mark) */
 .footer__social {
-  justify-self: end;
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  align-self: start;
   display: flex;
   align-items: flex-start;
-  margin-top: calc(43.9 * var(--u));
+  margin-top: calc(98 * var(--u));
 }
 .footer__social a {
   display: grid;
@@ -1514,14 +1520,14 @@ main { display: block; outline: none; }
 @media (width < 1024px) {
   .step { min-height: 100svh; scroll-snap-align: start; }
   .step--phone { display: flex; flex-direction: column; justify-content: center; }
-  .bu__rail .cta-chip,
+  .bu__copy > .cta-chip,
   .sv-ww__rail .cta-chip { align-self: flex-start; margin-top: 24px; }
 }
 @media (min-width: 1024px) {
   .bu__intro, .bu__rail, .sv-ww__intro, .sv-ww__rail { display: contents; }
   .sv-ww__rail > .cta-chip { display: none; }
-  /* T4: "See our services" stays on desktop, 24u under the card row (cards at y48, 450 tall) */
-  .bu__rail > .cta-chip { position: absolute; left: calc(442 * var(--u)); top: calc(522 * var(--u)); }
+  /* C-2: "See our services" sits in the flow under the intro paragraph, 24u below it (CtaChip is the last child of .bu__copy) */
+  .bu__copy > .cta-chip { margin-top: calc(24 * var(--u)); }
 }
 
 /* --- S1 cover (OC01-01) ----------------------------------------------------- */
@@ -2340,6 +2346,12 @@ main { display: block; outline: none; }
     height: var(--orbit-d);
     margin-inline: auto;
   }
+  /* A2 (OPERATOR): the cover's cube at 70% of the orbit, centred, still sticky */
+  .sv-cv__art .rc {
+    width: calc(var(--orbit-d) * 0.7);
+    height: calc(var(--orbit-d) * 0.7);
+    top: calc((100svh - var(--orbit-d) * 0.7) / 2);
+  }
   /* the identity title is the drawn heading; the h1 is for AT only (.sr-only, R3 S11) */
   .sv-cv__whatis-col {
     position: absolute;
@@ -2415,6 +2427,14 @@ main { display: block; outline: none; }
 .rc--real .rc__c4 { fill: var(--rc-c4); }
 .rc--real .rc__c5 { fill: var(--rc-c5); }
 .rc--shuffle { cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+/* A2 (OPERATOR): the cover's cube is see-through: no ink body, a thin red outline
+   per cubie, and semi-transparent red tints for the faces (scoped to the cover) */
+.sv-cv__art .rc .rc__body { fill: transparent; stroke-opacity: 0.7; }
+.sv-cv__art .rc--real .rc__sticker { fill-opacity: 0.45; }
+/* A1: a category's pattern fades its stickers in ~0.3 s (none under reduced motion) */
+@media (prefers-reduced-motion: no-preference) {
+  .rc--pattern .rc__sticker { transition: fill 0.3s ease; }
+}
 /* the editorial column stays over the cube if a lean ever reaches it */
 .sv-ix__panel { position: relative; z-index: 1; }
 .sv-ix__head { position: relative; z-index: 1; }
@@ -2554,6 +2574,12 @@ main { display: block; outline: none; }
     width: var(--art-s);
     height: var(--art-s);
     margin: calc(-0.23 * var(--art-s)) auto 0;
+  }
+  /* A2 (OPERATOR): the cover's cube at 70% of the art box, centred */
+  .sv-cv__art .rc {
+    width: 70%;
+    height: 70%;
+    margin: 15% auto 0;
   }
   .sv-cv__whatis-col {
     margin: 0 calc(var(--x0) + 24 * var(--k)) 0;
@@ -2825,7 +2851,9 @@ main { display: block; outline: none; }
   /* A5 (OPERATOR: air below): the block fits 908 (the 880 scene + 28), so the
      cards end 48 above the screen's edge, as the title starts 48 below it;
      the whole block, type included, scales ~3% smaller. No coordinate moves. */
-  .r11--services .sv-red { --fit-h: 908; }
+  /* the red block is the Workshops step alone (908); its old 1560 box was shorter than
+     the two steps it held, so the overflow ran past the footer (the strip under it) */
+  .r11--services .sv-red { --fit-h: 908; height: calc(908 * var(--u)); }
   /* y536..1416 of the red canvas */
   .sv-fm { position: absolute; left: calc((100% - 1440 * var(--u)) / 2); top: calc(536 * var(--u)); width: calc(1440 * var(--u)); height: calc(880 * var(--u)); }
   .sv-fm__title { position: absolute; left: calc(48 * var(--u)); top: calc(48 * var(--u)); font-size: calc(120 * var(--u)); }
@@ -2908,14 +2936,15 @@ main { display: block; outline: none; }
 }
 /* --- S4b Workshops (R4) -----------------------------------------------------
    Replaces the Formation scene in the red block (WorkshopsScene.tsx): the
-   underlined title (sv-fm__title look), the copy, four chips (toggle buttons)
-   and a dark card with the framed cube drawing and its light caption. Step 2 is
-   the newsletter chip and a square. Desktop: two one-screen steps (908 units,
-   the red block's fit); phones: two snap steps (.step). */
+   underlined title (sv-fm__title look), the copy, four chips (toggle buttons),
+   the plain caption and the newsletter chip on the left; the cube drawing on the
+   red ground on the right (no card, no frame, no paths). One step: desktop one
+   screen (908 units, the red block's fit); phones one snap step (.step). */
 .sv-ws { position: relative; }
 .sv-ws__step { box-sizing: border-box; }
 .sv-ws__title { margin: 0; }
-.sv-ws__copy { margin: 0; }
+.sv-ws__copy,
+.sv-ws__caption { margin: 0; }
 .sv-ws__chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(12 * var(--s)); }
 /* unselected: the red ground, a thin light outline, ink text; selected: light fill */
 .sv-ws__chip {
@@ -2937,89 +2966,73 @@ main { display: block; outline: none; }
 .sv-ws__chip:focus { outline: none; }
 .sv-ws__chip:focus-visible,
 .sv-ws__join:focus-visible { outline: 1px solid var(--ccdv-ink); outline-offset: 3px; }
-.sv-ws__card {
-  position: relative;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  padding: calc(12 * var(--s));
-  border-radius: calc(16.4354 * var(--s));
-  background: var(--ccdv-ink);
-}
-.sv-ws__frame {
-  position: relative;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border: max(0.5px, calc(0.5 * var(--s))) solid rgb(242 242 242 / 0.35);
-}
-.sv-ws__vx { display: block; width: 100%; height: 100%; overflow: hidden; }
-.sv-ws__wire { fill: none; stroke: var(--ccdv-panel); stroke-width: 0.8; }
+.sv-ws__pile { position: relative; }
+/* the drawing takes no pointer except its cubes, and only a fine pointer (the
+   throw, as the Formation pile); touch never does, so the page scrolls over it */
+.sv-ws__vx { display: block; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.sv-ws__wire { fill: none; stroke: var(--ccdv-ink); stroke-width: 0.8; }
 .sv-ws__wires[data-active="false"] { opacity: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .sv-ws__vx > g > use { pointer-events: auto; touch-action: none; cursor: grab; }
+  .sv-ws__vx[data-dragging] use { cursor: grabbing; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .sv-ws__wires { transition: opacity var(--dur-short) var(--ease-out); }
 }
-.sv-ws__caption {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  margin: calc(12 * var(--s)) 0 0;
-  min-height: calc(33.4 * var(--s));
-  padding: calc(8 * var(--s)) calc(12.25 * var(--s));
-  border-radius: calc(10 * var(--s));
-  background: var(--ccdv-panel);
-  color: var(--ccdv-ink);
-  font-size: var(--t-small);
-  line-height: calc(16 * var(--s));
-}
-/* the desktop hairlines (WorkshopsScene PATHS); hidden on phones */
-.sv-ws__paths { display: none; }
-.sv-ws__path { fill: none; stroke: var(--ccdv-ink); stroke-width: 0.5; }
+/* the caption is plain text in the copy's style, under the chips */
+.sv-ws__caption { color: var(--ccdv-ink); }
 .sv-ws__sq { display: block; width: calc(6.317 * var(--s)); height: calc(6.317 * var(--s)); background: var(--ccdv-ink); }
 
 @media (min-width: 1024px) {
   .sv-ws { width: calc(1440 * var(--u)); margin-inline: auto; }
+  /* one step: the red block's fit (908), so the block ends at the footer */
   .sv-ws__step { position: relative; height: calc(908 * var(--u)); }
-  .sv-ws__title { position: absolute; left: calc(48 * var(--u)); top: calc(48 * var(--u)); font-size: calc(120 * var(--u)); }
-  .sv-ws__copy {
+  /* the left block, 48 from the left edge, centred on the screen's midline; the
+     spread column moves left (--gx, as the other Services scenes) */
+  .sv-ws__text {
     position: absolute;
     left: calc(48 * var(--u));
-    top: calc(200 * var(--u));
+    top: 50%;
     width: calc(384 * var(--u));
-    font-size: calc(17.6 * var(--u));
-    line-height: calc(22 * var(--u));
+    translate: calc(-1 * var(--gx)) -50%;
   }
-  .sv-ws__chips { position: absolute; left: calc(48 * var(--u)); top: calc(420 * var(--u)); width: calc(384 * var(--u)); }
-  .sv-ws__card { position: absolute; left: calc(744 * var(--u)); top: calc(48 * var(--u)); width: calc(648 * var(--u)); }
-  .sv-ws__paths {
-    display: block;
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    overflow: visible;
-    pointer-events: none;
-  }
-  .sv-ws__join { position: absolute; left: calc(744 * var(--u)); top: calc(48 * var(--u)); }
-  .sv-ws__sq { position: absolute; left: calc(48 * var(--u)); bottom: calc(48 * var(--u)); }
-  /* the spread columns (as the other Services scenes): left moves left, right moves right */
+  /* the Formation heading rules (.sv-fm__title: absolute, spread) do not apply here */
+  .r11--services .sv-ws__title { position: static; translate: none; font-size: calc(120 * var(--u)); }
   .sv-ws__copy,
-  .sv-ws__chips { translate: calc(-1 * var(--gx)) 0; }
-  .sv-ws__card,
-  .sv-ws__join { translate: var(--gx) 0; }
+  .sv-ws__caption { font-size: calc(17.6 * var(--u)); line-height: calc(22 * var(--u)); }
+  .sv-ws__copy { margin-top: calc(40 * var(--u)); }
+  .sv-ws__chips { margin-top: calc(48 * var(--u)); }
+  .sv-ws__caption { margin-top: calc(24 * var(--u)); }
+  .sv-ws__join { margin-top: calc(24 * var(--u)); }
+  /* the drawing, 48 from the right edge, centred on the vertical midline */
+  .sv-ws__pile {
+    position: absolute;
+    left: calc(744 * var(--u));
+    top: 50%;
+    width: calc(648 * var(--u));
+    aspect-ratio: 1;
+    translate: var(--gx) -50%;
+  }
+  .sv-ws__vx { overflow: visible; }
+  .sv-ws__sq { position: absolute; left: calc(48 * var(--u)); bottom: calc(48 * var(--u)); }
 }
 
 @media (width < 1024px) {
   .sv-ws__step { display: flex; flex-direction: column; padding: calc(48 * var(--k)) calc(var(--x0) + 48 * var(--k)); }
-  .sv-ws__step--one { justify-content: center; }
-  /* the newsletter chip and the square sit at the foot of their screen */
-  .sv-ws__step--join { justify-content: flex-end; }
+  /* phones: the text block's children are the step's own flow */
+  .sv-ws__text { display: contents; }
   .sv-ws__title { font-size: calc(52 * var(--k)); }
-  .sv-ws__copy { margin-top: calc(32 * var(--k)); font-size: max(13px, calc(14 * var(--k))); line-height: 1.5; }
+  .sv-ws__copy,
+  .sv-ws__caption { font-size: max(13px, calc(14 * var(--k))); line-height: 1.5; }
+  .sv-ws__copy { margin-top: calc(32 * var(--k)); }
   .sv-ws__chips { gap: calc(12 * var(--k)); margin-top: calc(24 * var(--k)); }
   .sv-ws__chip { min-height: 44px; padding: 6px 8px; font-size: max(12px, calc(14 * var(--k))); }
-  .sv-ws__card { margin-top: calc(24 * var(--k)); }
-  .sv-ws__join { align-self: flex-start; }
+  /* the caption and the newsletter chip sit under the chips */
+  .sv-ws__caption { margin-top: calc(24 * var(--k)); }
+  .sv-ws__join { align-self: flex-start; margin-top: calc(24 * var(--k)); }
+  /* the drawing follows, a square across the column */
+  .sv-ws__pile { width: 100%; aspect-ratio: 1; margin-top: calc(32 * var(--k)); }
+  .sv-ws__vx { touch-action: pan-y; }
   .sv-ws__sq { margin-top: calc(64 * var(--k)); }
 }
 /* === end SERVICES R1 ======================================================== */
@@ -3463,10 +3476,9 @@ main { display: block; outline: none; }
   width: 100%;
   margin: 0;
   padding: 0;
-  border: var(--pv-line) solid var(--ccdv-panel);
-  border-top-right-radius: calc(12.09 * var(--pv));
+  border: 0;
   background: none;
-  color: var(--ccdv-panel);
+  color: var(--ccdv-green);
   font: inherit;
   font-size: max(7px, calc(7.04 * var(--pv)));
   line-height: 1;
@@ -3474,27 +3486,47 @@ main { display: block; outline: none; }
   white-space: nowrap;
 }
 button.pv-card { cursor: pointer; }
-/* the open slot: green hairline, a 35% green fill, green type (01 on load);
-   closed slots: the source's <g opacity="0.2"> on the
-   border and contents, over a 35% black fill (P1b CORR: 20 -> 35 %) */
-.pv-card[data-open="true"] {
-  border-color: var(--ccdv-green);
-  background: rgb(90 227 111 / 0.35);
-  color: var(--ccdv-green);
-}
-.pv-card:not([data-open="true"]) {
-  border-color: rgb(242 242 242 / 0.2);
-  background: rgb(0 0 0 / 0.35);
-}
-.pv-card:not([data-open="true"]) > * { opacity: 0.2; transition: opacity var(--dur-micro) var(--sm-ease); }
+/* the desktop card wears the phone card look (ProductsPhoneCard): a solid
+   green name bar (.pv-card__bar, always green, `v` turns to `^` when open) over
+   a green outlined art frame (.pv-card__art). A closed card dims its art frame,
+   icon and status (the source's opacity 0.2; hover 0.45), never the bar. */
+.pv-card:not([data-open="true"]) > :not(.pv-card__bar) { opacity: 0.2; transition: opacity var(--dur-micro) var(--sm-ease); }
 @media (hover: hover) {
-  button.pv-card:not([data-open="true"]):hover > * { opacity: 0.45; }
+  button.pv-card:not([data-open="true"]):hover > :not(.pv-card__bar) { opacity: 0.45; }
 }
-.pv-card__index,
-.pv-card__label,
+.pv-card__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--pv));
+  box-sizing: border-box;
+  min-height: max(26px, calc(26.68 * var(--pv)));
+  padding: 0 calc(12 * var(--pv));
+  border: max(0.5px, calc(0.533 * var(--pv))) solid var(--ccdv-green);
+  background: var(--ccdv-green);
+  color: var(--ccdv-ink);
+  font-size: max(11px, calc(12.8 * var(--pv)));
+  line-height: 1.2;
+}
+.pv-card__gear { flex: none; width: calc(11 * var(--pv)); height: calc(11 * var(--pv)); }
+.pv-card__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pv-card__v { margin-left: auto; line-height: 1; }
+.pv-card[aria-expanded="true"] > .pv-card__bar > .pv-card__v { rotate: 180deg; }
+.pv-card__art,
 .pv-card__status,
 .pv-card__icon { position: absolute; }
+.pv-card__art {
+  box-sizing: border-box;
+  border: max(0.5px, calc(0.533 * var(--pv))) solid var(--ccdv-green);
+  border-radius: calc(12.09 * var(--pv));
+}
 .pv-card__icon { display: block; height: auto; translate: -50% 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .pv-card__v { transition: rotate var(--dur-short) var(--ease-out); }
+}
 
 /* the drop: a closed panel collapses to nothing (0fr) and leaves the
    accessibility tree once collapsed (visibility, switched after the height) */
@@ -3532,7 +3564,7 @@ button.pv-card { cursor: pointer; }
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  border: var(--pv-line) solid var(--ccdv-panel);
+  border: max(0.5px, calc(0.533 * var(--pv))) solid var(--ccdv-green);   /* phone card outline (desktop skin) */
   background: rgb(0 0 0 / 0.35);                       /* P1b (OPERATOR; CORR 20 -> 35 %) */
 }
 .pv-panel__index { position: absolute; line-height: 1; white-space: nowrap; }
@@ -3557,19 +3589,21 @@ button.pv-card { cursor: pointer; }
   margin: 0;
   font: inherit;
   font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 0.04545em;
-  text-decoration-thickness: 0.04545em;
 }
+/* the CTA is the phone card's action: a green outlined plate, green type, a gear */
 .pv-panel__cta {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--pv));
+  box-sizing: border-box;
   margin-top: auto;
-  background: var(--ccdv-panel);
-  color: var(--ccdv-ink);
+  border: max(0.5px, calc(0.533 * var(--pv))) solid var(--ccdv-green);
+  background: none;
+  color: var(--ccdv-green);
   white-space: nowrap;
-  text-decoration: underline;
-  text-underline-offset: 0.04545em;
-  text-decoration-thickness: 0.04545em;
+  text-decoration: none;
 }
+.pv-panel__gear { flex: none; width: calc(11 * var(--pv)); height: calc(11 * var(--pv)); }
 
 /* LS: the dots pulse outward — one breath per dot, delayed by its distance
    from the centre (--d, 0..1), so the wave travels to the rim; it runs only
@@ -3870,7 +3904,6 @@ button.pv-card { cursor: pointer; }
   }
   .pv-products__title { font-size: calc(74.67 * var(--pv)); }
   /* P3 (OPERATOR): desktop shows the card list as one column, centred (887 wide, the old panel's width) */
-  .r11--products .pv-pcards { width: calc(887 * var(--pv)); margin: calc(34.4 * var(--pv)) auto 0; }
   .pv-rail {
     grid-template-columns: repeat(3, calc(158.2 * var(--pv))) minmax(0, 1fr);
     column-gap: calc(24 * var(--pv));
@@ -3921,12 +3954,9 @@ button.pv-card { cursor: pointer; }
     .pv-drop[data-open="true"] .pv-panel { transition: none; }
   }
   .pv-card { height: calc(263 * var(--pv)); }
-  .pv-card__index { left: calc(13 * var(--pv)); top: calc(10.8 * var(--pv)); }
-  .pv-card__label,
-  .pv-card__status { left: 0; right: 0; text-align: center; }
-  .pv-card__label { top: calc(81.3 * var(--pv)); }
-  .pv-card--ccos .pv-card__label { top: calc(92.2 * var(--pv)); }
-  .pv-card__status { top: calc(194.5 * var(--pv)); }
+  /* the frame starts 8 under the name bar (the phone card's gap) and ends 10 above the status line */
+  .pv-card__art { left: 0; right: 0; top: calc(34.68 * var(--pv)); height: calc(150 * var(--pv)); }
+  .pv-card__status { left: 0; right: 0; text-align: center; top: calc(194.5 * var(--pv)); }
   .pv-card__icon { left: 50%; top: calc(104.54 * var(--pv)); width: calc(var(--icon-w) * var(--pv)); }
   .pv-card--ccos .pv-card__icon { top: calc(115.44 * var(--pv)); }
 
@@ -3959,8 +3989,11 @@ button.pv-card { cursor: pointer; }
     justify-content: center;
     container-type: size;
     pointer-events: none;
+    box-sizing: border-box;
+    border: max(0.5px, calc(0.533 * var(--pv))) solid var(--ccdv-green);
+    border-radius: calc(12.09 * var(--pv));
   }
-  .pv-panel:not(.pv-panel--ccos) .pv-panel__art { overflow: visible; background: none; border-radius: 0; }
+  .pv-panel:not(.pv-panel--ccos) .pv-panel__art { overflow: visible; background: none; }
   .pv-panel__art > :is(svg, .cg) { flex: none; overflow: visible; }
   .pv-panel--ccos .pv-panel__art > .cg { height: 78cqmin; width: calc(78cqmin * 386 / 417.892); }
   .pv-panel--ls .pv-panel__art > .pv-panel__svg { width: 160cqmin; height: auto; }
@@ -3970,15 +4003,16 @@ button.pv-card { cursor: pointer; }
   .pv-card { isolation: isolate; transform: translateZ(0); }
   .pv-panel--ls .pv-panel__art { contain: paint; }
   .pv-panel__copy { width: calc(380 * var(--pv)); }
-  .pv-panel__title { font-size: calc(35.2 * var(--pv)); line-height: calc(35.2 * var(--pv)); }
+  .pv-panel__title { font-size: max(11px, calc(17.6 * var(--pv))); line-height: calc(22 * var(--pv)); }
   .pv-panel__body { font-size: max(11px, calc(17.6 * var(--pv))); line-height: calc(22 * var(--pv)); }
   .pv-panel__title + .pv-panel__body { margin-top: calc(35.5 * var(--pv)); }
   .pv-panel__body + .pv-panel__body { margin-top: calc(22 * var(--pv)); }
   .pv-panel__body:last-of-type { margin-bottom: calc(22 * var(--pv)); }
   .pv-panel__cta {
-    padding: 0 calc(5.5 * var(--pv));
-    font-size: max(10px, calc(13.07 * var(--pv)));
-    line-height: calc(18 * var(--pv));
+    height: max(30px, calc(30 * var(--pv)));
+    padding-inline: calc(12 * var(--pv));
+    font-size: max(11px, calc(13.2 * var(--pv)));
+    line-height: 1;
   }
 }
 
@@ -4869,8 +4903,9 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
 }
 .wv3-side__filters[data-shown] { grid-template-rows: 1fr; margin-top: 0; opacity: 1; transition-delay: 0s, 0s, 0.3s; }
 .wv3-side__filters-inner { display: flex; flex-direction: column; gap: var(--wv3-gap); min-height: 0; overflow: hidden; }
-/* W5 (OPERATOR): the two squares sit on the same line as the text, centred, with room between */
-.wv3-side__unit { display: flex; align-items: center; justify-content: center; gap: calc(8 * var(--u)); white-space: nowrap; }
+.wv3-side__unit { white-space: nowrap; }
+/* W5 (OPERATOR, R4 follow-up): the two squares flank the current page, ■ WORK ■, with room between */
+.wv3-side__section[aria-current="page"] { display: flex; align-items: center; justify-content: center; gap: calc(8 * var(--u)); }
 .wv3-side__sq { width: calc(8 * var(--u)); height: calc(8 * var(--u)); background: var(--wv3-ink); }
 /* N4 P-M (OPERATOR, Figma): the sections sit in a gray rounded box, the current page (WORK) bold */
 .wv3-side__nav {
@@ -4995,7 +5030,8 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
 @media (hover: hover) {
   .wv3-item__glyph:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 }
-.wv3-cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; justify-self: start; }
+/* R4 follow-up (OPERATOR): .wv3 sets line-height 1, so a clipped cell cut the descenders (y, p, g); 1.4 keeps them inside the box */
+.wv3-cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; justify-self: start; line-height: 1.4; }
 .wv3-cell--glyph { justify-self: end; }
 .wv3-group { margin-top: calc(12 * var(--u)); }
 .wv3-row--head + .wv3-group,

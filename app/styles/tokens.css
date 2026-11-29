@@ -47,8 +47,8 @@
   /* R3 S1: the one site grid (.site-grid, GlobalShell): a square cell, 24px on
      phones, 1/30 of the viewport from 1024 (48px at the 1440 reference) */
   --grid-cell: 24px;
-  --grid-line-dark: rgb(20 20 20 / 0.08);    /* on light / lilac grounds (R4 G1: 5% -> 8%) */
-  --grid-line-light: rgb(242 242 242 / 0.08); /* on ink */
+  --grid-line-dark: rgb(20 20 20 / 0.05);    /* on light / lilac grounds (R4 G1: 5% -> 8%; R5 (OPERATOR): back to 5%) */
+  --grid-line-light: rgb(242 242 242 / 0.05); /* on ink */
 
   /* R4 S3: the Rubik cube's six sticker colours: the CCDV red mixed with light at
      100 / 75 / 50% and with ink at 80 / 60 / 40% */

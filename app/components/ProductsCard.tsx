@@ -1,14 +1,15 @@
 import { ProductsCardIcon } from "./products/ProductsArtwork";
+import { GearMark } from "./marks/GearMark";
 import type { ProductsEntry } from "../data/productsContent";
 
-/* Products V2 card (PRODUCTS_v2.svg rail / PRODUCTS_responsive_v2.svg rows,
-   `PRD-011`-`017`). P1b CORR03 (OPERATOR): every product card is a slot — a
-   disclosure button that drops its panel below the rail (phones: under the
-   row; ProductsRail). The open slot takes the green look, the closed ones the
-   source's dimmed look. CC.OS no longer links straight to its hub: its panel's
-   CTA does. CORR04: the empty frames are gone (three cards only). Desktop stacks
-   index / label / icon / status down the card; phones lay the same nodes out
-   as a row (CSS). */
+/* Products V2 card (PRODUCTS_v2.svg rail, `PRD-011`-`017`). P1b CORR03
+   (OPERATOR): every product card is a slot — a disclosure button that drops its
+   panel beside the cards (ProductsRail). Desktop skin (C-1): the card wears the
+   phone card look (ProductsPhoneCard): a green name bar with the gear, `[01]
+   label` and a `v` that turns over when open, over a green outlined frame that
+   holds the icon; the status line sits below. The closed cards dim their frame
+   and icon (global.css). */
+
 export function ProductsCard({
   index,
   label,
@@ -32,8 +33,16 @@ export function ProductsCard({
       data-open={open}
       onClick={onToggle}
     >
-      <span className="pv-card__index">[ {index} ]</span>
-      <span className="pv-card__label">[ {label} ]</span>
+      <span className="pv-card__bar">
+        <GearMark className="pv-card__gear" fill="#141414" dotFill="#5AE36F" />
+        <span className="pv-card__name">
+          [{index}] {label}
+        </span>
+        <span className="pv-card__v" aria-hidden="true">
+          v
+        </span>
+      </span>
+      <span className="pv-card__art" aria-hidden="true" />
       <ProductsCardIcon kind={kind} />
       {status && <span className="pv-card__status">{status}</span>}
     </button>

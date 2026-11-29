@@ -30,25 +30,22 @@ import { IDENT, apply, mul, rotX, rotY, type Mat3 } from "../marks/StudioMobileO
 import { useVisibleLoop } from "../studio/artworks";
 import { indexGrids } from "../../data/servicesVoxels";
 import type { VoxelGrid } from "../../data/servicesVoxels";
-import { SCRAMBLE, SOLVE_MOVES_PER_STATE, solveMoves } from "../../data/servicesSolve";
-import type { SolveMove } from "../../data/servicesSolve";
-
-/* R4 S3: three modes.
+/* R4 S3, A1: three modes.
      grid     (default; Home) the A11 / A12 behaviour above, unchanged;
-     solve    a real cube (six face colours, --rc-c0..5): state 0 is the 28-move
-              scramble, state 14 solved (data/servicesSolve.ts); a new `state`
-              plays the solve moves between the two (more than 6: each
-              max(0.12, 2 / n) s). No category turns, no idle layer turn;
+     pattern  a real cube (six face colours, --rc-c0..5) showing the Service
+              Index's category pattern (PATTERNS below). A new category applies
+              its pattern at once; a new service in the same category plays 4
+              random 0.18 s moves. No category turns, no idle layer turn;
      shuffle  the same real cube at the solved state; a click or tap queues 8
               random 0.18 s moves (phone and desktop). */
-export type RubikMode = "grid" | "solve" | "shuffle";
+export type RubikMode = "grid" | "pattern" | "shuffle";
 
 type V = [number, number, number];
 type Axis = 0 | 1;
 type Sign = 1 | -1;
 interface Face {
   n: V;
-  f: number; // grid: sticker fill 0 / 0.5 / 1; solve and shuffle: face colour 0..5
+  f: number; // grid: sticker fill 0 / 0.5 / 1; pattern and shuffle: face colour 0..5
 }
 interface Cubie {
   p: V;
@@ -59,7 +56,7 @@ interface Move {
   layer: number | null; // null: the whole cube
   s: Sign; // chosen when the move starts (A12: from the side turned away)
   dur: number;
-  target: VoxelGrid | null; // null in solve / shuffle (real colours)
+  target: VoxelGrid | null; // null in pattern / shuffle (real colours)
 }
 interface Quad {
   d: string;
@@ -130,23 +127,52 @@ function buildSolved(): Cubie[] {
   for (const c of cubies) for (const fc of c.faces) fc.f = SIDE_COLOUR(fc.n);
   return cubies;
 }
-const toMove = (m: SolveMove, dur: number): Move => ({ axis: m.axis, layer: m.layer, s: m.s, dur, target: null });
-/* the cube at solve state k, built instantly: the scramble, then 2k solve moves */
-function buildState(k: number): Cubie[] {
+/* A1 (OPERATOR): the Service Index's five category patterns, explicit sticker
+   colourings (not move sequences; not reachable by legal moves). Each pattern is
+   six faces in DIRS order (+x, -x, +y, -y, +z, -z) of nine colour digits, 0..5
+   (the --rc-c0..5 tints), read row-major, top row first, left to right, as the
+   face is seen from outside (stickerCell). The nine digits serve every face.
+     0 Strategy    checkerboard
+     1 Product     cross (plus)
+     2 Experience  stripes
+     3 AI / R&D    cube in cube (outer ring; centre differs)
+     4 Automation  spots (centre differs) */
+const SAME_ON_ALL_FACES = (nine: string) => [nine, nine, nine, nine, nine, nine];
+const PATTERNS: readonly (readonly string[])[] = [
+  SAME_ON_ALL_FACES("040404040"),
+  SAME_ON_ALL_FACES("404000404"),
+  SAME_ON_ALL_FACES("000111222"),
+  SAME_ON_ALL_FACES("333303333"),
+  SAME_ON_ALL_FACES("222252222"),
+];
+const patternOf = (category: number) => PATTERNS[Math.max(0, Math.min(PATTERNS.length - 1, category))];
+/* a sticker's cell: row-major, top row first, left to right, as seen from outside */
+function stickerCell(p: V, n: V): number {
+  const row = n[1] > 0 ? p[2] + 1 : n[1] < 0 ? 1 - p[2] : 1 - p[1];
+  const col = n[0] > 0 ? 1 - p[2] : n[0] < 0 ? p[2] + 1 : n[2] < 0 ? 1 - p[0] : p[0] + 1;
+  return row * 3 + col;
+}
+/* paint every outer sticker from the pattern, by where its cubie is now */
+function paintPattern(cubies: Cubie[], pattern: readonly string[]) {
+  for (const c of cubies) {
+    for (const fc of c.faces) {
+      const face = pattern[DIRS.findIndex((d) => same(d, fc.n))];
+      fc.f = Number(face[stickerCell(c.p, fc.n)]);
+    }
+  }
+}
+function buildPattern(category: number): Cubie[] {
   const cubies = buildSolved();
-  for (const m of SCRAMBLE) finish(cubies, toMove(m, 0));
-  for (const m of solveMoves(0, k)) finish(cubies, toMove(m, 0));
+  paintPattern(cubies, patternOf(category));
   return cubies;
 }
-/* the moves of a state change, timed: up to 6 at the layer pace, more at max(0.12, 2 / n) each */
-const timed = (moves: SolveMove[]): Move[] =>
-  moves.map((m) => toMove(m, moves.length > 6 ? Math.max(0.12, 2 / moves.length) : ROW_S));
 const SHUFFLE_N = 8;
 const SHUFFLE_S = 0.18;
-function randomMoves(last: Move | null): Move[] {
+const SERVICE_SHUFFLE_N = 4; // A1: a service change in the Service Index
+function randomMoves(last: Move | null, count = SHUFFLE_N): Move[] {
   const out: Move[] = [];
   let prev = last;
-  for (let i = 0; i < SHUFFLE_N; i++) {
+  for (let i = 0; i < count; i++) {
     let m: Move;
     do {
       m = {
@@ -277,18 +303,18 @@ export function RubikCube({
   interactive = true,
   zone = ".sv-ix",
   mode = "grid",
-  state = 0,
+  service = 0,
 }: {
   /** grid mode: the selected service's face and the two others (top, right) */
   front?: VoxelGrid;
   top?: VoxelGrid;
   right?: VoxelGrid;
-  /** grid mode: the category's position in the index; a change turns the whole cube */
+  /** grid mode: the category's position in the index; a change turns the whole cube. pattern mode: the category's pattern */
   category?: number;
-  /** R4: "grid" (default, Home), "solve" (follows `state`) or "shuffle" (click / tap shuffles) */
+  /** "grid" (default, Home), "pattern" (the Service Index) or "shuffle" (click / tap shuffles) */
   mode?: RubikMode;
-  /** solve mode: the service state 0..14 (3 * category + service) */
-  state?: number;
+  /** pattern mode: the service index 0..2 within the category; a change plays 4 random moves */
+  service?: number;
   reduced: boolean;
   className?: string;
   /** the pose at rest and the pointer's home (copied, never mutated) */
@@ -304,7 +330,8 @@ export function RubikCube({
     cubies: Cubie[];
     target: VoxelGrid;
     category: number;
-    stateIdx: number; // solve: the state the queue ends in
+    service: number; // pattern: the service the cube last showed
+    pending: number | null; // pattern: a category whose pattern waits for the running turn
     wanted: { target: VoxelGrid; dir: 0 | Sign } | null;
     queue: Move[];
     move: Move | null;
@@ -318,10 +345,11 @@ export function RubikCube({
   } | null>(null);
   if (!sim.current) {
     sim.current = {
-      cubies: mode === "solve" ? buildState(state) : mode === "shuffle" ? buildSolved() : buildCube(front, top, right),
+      cubies: mode === "pattern" ? buildPattern(category) : mode === "shuffle" ? buildSolved() : buildCube(front, top, right),
       target: front,
       category,
-      stateIdx: state,
+      service,
+      pending: null,
       wanted: null,
       queue: [],
       move: null,
@@ -374,25 +402,39 @@ export function RubikCube({
     s.still = false;
   }, [front, category, reduced]);
 
-  /* R4 solve: a new state plays the solve moves between the two (appended to what
-     is queued; the queue's end state is s.stateIdx). Reduced motion: at once. */
+  /* A1 pattern (Service Index): a new category applies its pattern at once and
+     drops the queued moves (a running quarter turn finishes first; reduced motion:
+     now). A new service in the same category plays 4 random 0.18 s moves (reduced
+     motion: at once). */
   useEffect(() => {
     const s = sim.current;
-    if (mode !== "solve" || !s || s.stateIdx === state) return;
-    const moves = solveMoves(s.stateIdx, state);
-    s.stateIdx = state;
-    if (reduced) {
-      if (s.move) finish(s.cubies, s.move);
-      s.move = null;
-      for (const m of s.queue) finish(s.cubies, m);
+    if (mode !== "pattern" || !s) return;
+    if (s.category === category && s.service === service) return;
+    const changed = s.category !== category;
+    s.category = category;
+    s.service = service;
+    if (changed) {
       s.queue = [];
-      for (const m of moves) finish(s.cubies, toMove(m, 0));
+      s.pending = category;
+      s.still = false;
+      if (reduced) {
+        if (s.move) finish(s.cubies, s.move);
+        s.move = null;
+        s.pending = null;
+        paintPattern(s.cubies, patternOf(category));
+        write(scene(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
+      }
+      return;
+    }
+    const moves = randomMoves(s.queue[s.queue.length - 1] ?? s.move, SERVICE_SHUFFLE_N);
+    if (reduced) {
+      for (const m of moves) finish(s.cubies, m);
       write(scene(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
       return;
     }
-    s.queue.push(...timed(moves));
+    s.queue.push(...moves);
     s.still = false;
-  }, [state, reduced, mode]);
+  }, [mode, category, service, reduced]);
 
   /* R4 shuffle: a click or tap queues 8 random moves (reduced motion: applied at once) */
   const shuffle = () => {
@@ -440,6 +482,10 @@ export function RubikCube({
           s.nextAt = clock + GAP_S;
         }
       }
+      if (!s.move && s.pending !== null) {
+        paintPattern(s.cubies, patternOf(s.pending));
+        s.pending = null;
+      }
       let settling = false;
       for (const axis of ["rx", "ry"] as const) {
         const acc = SPRING.k * (s.aim[axis] - s.pose[axis]) - SPRING.c * s.vel[axis];
@@ -461,6 +507,10 @@ export function RubikCube({
       s.queue = [];
       s.wanted = null;
       if (mode === "grid") paintFront(s.cubies, s.target);
+      if (s.pending !== null) {
+        paintPattern(s.cubies, patternOf(s.pending));
+        s.pending = null;
+      }
       s.pose = { ...rest };
       s.vel = { rx: 0, ry: 0 };
       s.clock = 0;
@@ -517,10 +567,10 @@ export function RubikCube({
   return (
     <svg
       ref={svgRef}
-      className={`rc${mode === "grid" ? "" : " rc--real"}${mode === "shuffle" ? " rc--shuffle" : ""}${className ? " " + className : ""}`}
+      className={`rc${mode === "grid" ? "" : " rc--real"}${mode === "pattern" ? " rc--pattern" : ""}${mode === "shuffle" ? " rc--shuffle" : ""}${className ? " " + className : ""}`}
       data-illo=""
       onClick={mode === "shuffle" ? shuffle : undefined}
-      viewBox={mode === "solve" ? "-240 -240 480 480" : "-270 -270 540 540"} fill="none" aria-hidden="true" focusable="false">
+      viewBox={mode === "pattern" ? "-240 -240 480 480" : "-270 -270 540 540"} fill="none" aria-hidden="true" focusable="false">
       {Array.from({ length: POOL }, (_, i) => {
         const q = quads[i];
         return (

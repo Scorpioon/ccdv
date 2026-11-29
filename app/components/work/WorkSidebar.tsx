@@ -14,7 +14,7 @@ import type { WorkView } from "./useWorkDeck";
      - the gear and the 2 x 2 pixel mark (WorkPixelBlock): Home;
      - N4 P-M (OPERATOR, Figma): the section nav, a gray rounded box: `CC: DEV
        UNIT` and the five sections, the current page (WORK) in bold as a span
-       with aria-current, not a link;
+       with aria-current, not a link, flanked by two squares (W5, R4 follow-up);
      - the gray `Work` / `Archive` box (the page heading; N4 P-K: was yellow);
      - Year and Category, the archive's filters (AND; a head clears its
        group). W-A1 (OPERATOR: "I removed the filters from the upper screen;
@@ -66,11 +66,7 @@ export function WorkSidebar({
       </Link>
 
       <nav className="wv3-side__nav" aria-label="Sections">
-        <p className="wv3-side__unit">
-          <span className="wv3-side__sq" aria-hidden="true" />
-          CC: DEV UNIT
-          <span className="wv3-side__sq" aria-hidden="true" />
-        </p>
+        <p className="wv3-side__unit">CC: DEV UNIT</p>
         <ul>
           {SECTIONS.map(({ label, to }) => (
             <li key={label}>
@@ -82,7 +78,9 @@ export function WorkSidebar({
                 </Link>
               ) : (
                 <span className="wv3-side__section" aria-current="page">
+                  <span className="wv3-side__sq" aria-hidden="true" />
                   {label}
+                  <span className="wv3-side__sq" aria-hidden="true" />
                 </span>
               )}
             </li>

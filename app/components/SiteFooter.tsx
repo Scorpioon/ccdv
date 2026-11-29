@@ -78,7 +78,7 @@ export function SiteFooter() {
         ))}
       </div>
 
-      {/* G7: Instagram and LinkedIn; last track on desktop, under the links on phones */}
+      {/* G7: Instagram and LinkedIn; under the lockup on desktop (track 1), under the links on phones (global.css) */}
       <SocialIcons className="footer__social" />
     </footer>
   );

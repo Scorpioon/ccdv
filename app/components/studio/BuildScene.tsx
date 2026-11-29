@@ -47,6 +47,7 @@ export function BuildScene({ reduced }: { reduced: boolean }) {
           {BUILD_INTRO.map((text) => (
             <p key={text}>{text}</p>
           ))}
+          <CtaChip to="/services" label="See our services" spawn />
         </div>
       </div>
 
@@ -90,7 +91,6 @@ export function BuildScene({ reduced }: { reduced: boolean }) {
           ))}
         </div>
       </div>
-      <CtaChip to="/services" label="See our services" spawn />
       </div>
     </section>
   );

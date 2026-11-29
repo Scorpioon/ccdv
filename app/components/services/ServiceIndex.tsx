@@ -30,7 +30,6 @@ import { CategoryIcon, Chip } from "../studio/studioMarks";
 import { RubikCube } from "./RubikCube";
 import { DEFAULT_SERVICE_CATEGORY_ID, SERVICE_CATEGORIES } from "../../data/servicesContent";
 import { SERVICE_CATEGORY_LEADS } from "../../data/servicesScenes";
-import { solveState } from "../../data/servicesSolve";
 import { index } from "../../motion/studioMotion";
 
 const DEFAULT_INDEX = Math.max(
@@ -118,8 +117,9 @@ export function ServiceIndex({ reduced, titleId }: { reduced: boolean; titleId: 
 
       <div className="sv-ix__art">
         <RubikCube
-          mode="solve"
-          state={solveState(active, selected)}
+          mode="pattern"
+          category={active}
+          service={selected}
           reduced={reduced}
         />
       </div>

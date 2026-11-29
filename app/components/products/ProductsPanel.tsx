@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { useTransitionLink } from "../GlobalShell";
+import { GearMark } from "../marks/GearMark";
 import { ProductsPanelArt } from "./ProductsPanelArt";
 import type { ProductsEntry } from "../../data/productsContent";
 
@@ -33,7 +34,8 @@ export function ProductsPanel({ index, panel }: Pick<ProductsEntry, "index" | "p
         ))}
         {panel.cta && (
           <Link className="pv-panel__cta" {...link(panel.cta.href)}>
-            {panel.cta.label}
+            <GearMark className="pv-panel__gear" fill="#141414" dotFill="#5AE36F" />
+            <span>{panel.cta.label}</span>
           </Link>
         )}
       </div>

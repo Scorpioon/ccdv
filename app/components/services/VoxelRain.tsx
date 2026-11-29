@@ -370,7 +370,9 @@ export function VoxelRain({
       .sort((a, b) => shape[b].y - shape[a].y);
     const taken = new Set([...kept, ...leaving]);
     fresh.forEach((j, k) => {
-      let i = s.cubes.findIndex((c, n) => !taken.has(n) && c.to[1] === 0);
+      /* a cube already at alpha 0 first: a cube still fading out is not snapped away */
+      let i = s.cubes.findIndex((c, n) => !taken.has(n) && c.to[1] === 0 && valueAt(c, clock)[1] === 0);
+      if (i < 0) i = s.cubes.findIndex((c, n) => !taken.has(n) && c.to[1] === 0);
       if (i < 0) i = s.cubes.findIndex((_, n) => !taken.has(n));
       if (i < 0) return;
       taken.add(i);
