@@ -41,16 +41,6 @@ const smooth = (v: number) => {
 };
 const CARD_W = 303.644;
 
-/* R3 S8: the Formation cards on phones are near-square, so each figure is framed in a
-   SQUARE viewBox centred on its own bounding box (padded to the larger side);
-   the desktop frames are the default of each component below. */
-export const FORMATION_FRAMES = {
-  gear: `0 -14.2 ${CARD_W} ${CARD_W}`,
-  arrow: `0 -22.7 ${CARD_W} ${CARD_W}`,
-  network: "-7.4 104 318.45 318.45",
-  toolmaking: "-90.45 23.4 484.7 484.7",
-} as const;
-
 function Cube({ x, y, s = 1, opacity }: { x: number; y: number; s?: number; opacity?: number }) {
   return (
     <g transform={`translate(${x} ${y})${s === 1 ? "" : ` scale(${s})`}`} opacity={opacity}>

@@ -4,6 +4,7 @@ import { FloatingCube } from "./FloatingCube";
 import type { LitPattern } from "./LitCube";
 import { PRODUCTS_INTRO } from "../../data/productsContent";
 import { index } from "../../motion/studioMotion";
+import { BREAKPOINTS, useMedia } from "../../motion/media";
 
 /* Products V2 cover (PRODUCTS_v2.svg y0..1243.73). The identity lockup,
    `collapse`, the loose squares and the Whois chip sit exactly where
@@ -16,8 +17,11 @@ import { index } from "../../motion/studioMotion";
    The lockup is not a link (as on Studio); `collapse` goes Home (NAV-T3). Its
    title is brand text, not the page heading — the route's h1 is "Products".
    P1b: the pieces spawn in reading order, as on Studio / Services (the cube
-   last), so a swap into Products no longer paints the cube before the page;
-   the cube shows the current lit pattern (LitCube).
+   last), so a swap into Products no longer paints the cube before the page.
+
+   B1 (t_20261126_ccdvn6polish): the cube is rendered here only below 1024. On
+   desktop the one cube is the route's layer (products.tsx), so exactly one
+   FloatingCube is mounted at a time.
 
    A8 (OPERATOR): the lockup, `collapse` and squares a / b are Masthead V3
    (CoverMasthead), the light card on the ink. Phones show the cover for the
@@ -26,6 +30,8 @@ import { index } from "../../motion/studioMotion";
    is shown in full on every width, as on the Studio and Services covers; only
    desktop stages paragraphs 2 and 3 (data-later). */
 export function ProductsCover({ pattern, reduced }: { pattern: LitPattern; reduced: boolean }) {
+  const desktop = useMedia(BREAKPOINTS.desktop, true);
+
   return (
     <section className="pv-cover" aria-label="CCDV" data-module>
       {/* P1b CORR03: the 1536 x 1243.73 frame; on desktop it scales to fit
@@ -37,9 +43,10 @@ export function ProductsCover({ pattern, reduced }: { pattern: LitPattern; reduc
         <span className="pv-cover__sq pv-cover__sq--d" aria-hidden="true" data-spawn style={index(2)} />
         <span className="pv-cover__sq pv-cover__sq--e" aria-hidden="true" data-spawn style={index(2)} />
 
-        {/* A5: on desktop the cover's copy of the persistent cube (pv-float);
-            A6: that copy is the 3D FloatingCube */}
-        <FloatingCube className="pv-cover__cube pv-float" pattern={pattern} reduced={reduced} spawn={4} />
+        {/* B1: the phone cover cube only; desktop's cube is the route layer */}
+        {!desktop && (
+          <FloatingCube className="pv-cover__cube" pattern={pattern} reduced={reduced} spawn={4} />
+        )}
 
         {/* R4 P2: the sticky Whois column (as Studio .cv__whois-col) */}
         <div className="pv-cover__whois-col">

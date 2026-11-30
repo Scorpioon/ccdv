@@ -15,6 +15,10 @@
 
 export const CUBE_HEX = "M0 0L37.373 21.427L37.336 64.46L0 85.708L-36.874 64.281V21.427Z";
 export const CUBE_Y = "M0 85.708V42.857L37.373 21.427M0 42.857L-36.874 21.427";
+/* the centres of a cube's right and left side faces, in the cube's own units:
+   an LLM wire leaves the source cube's right face and enters the target's left */
+export const CUBE_RIGHT_FACE = [18.677, 53.613] as const;
+export const CUBE_LEFT_FACE = [-18.437, 53.568] as const;
 const HW = 37.373;
 const HH = 21.427;
 const SIDE = 43.03;
@@ -160,12 +164,10 @@ const LLM_SLOTS = fit(LLM_CELLS);
 const LLM = depthSorted(LLM_CELLS, LLM_SLOTS);
 
 /* the LLM wires: the input fans out to column 1, each column joins the next
-   cube for cube and one step up, column 3 fans in to the output.
-   LLM-T1 (OPERATOR): each wire joins the two cubes' CENTRES and is drawn under
-   them, so it reads as leaving one cube's hidden back centre and entering the
-   next one's centre; VoxelRain moves both ends with the cubes (LLM_LINK_SLOTS
-   names them by their place in the depth-sorted shape). LLM_WIRES is the
-   wires at rest (first render, reduced motion). */
+   cube for cube and one step up, column 3 fans in to the output. Each wire
+   runs from the source cube's right face to the target's left face (VoxelRain,
+   writeWires); LLM_LINK_SLOTS names the two cubes of each wire by their place
+   in the depth-sorted shape, so the wires move with their cubes. */
 const LLM_LINKS: [number, number][] = [
   ...[1, 2, 3, 4].map((k): [number, number] => [0, k]),
   ...[0, 1].flatMap((c) =>
@@ -177,13 +179,6 @@ const LLM_LINKS: [number, number][] = [
   ),
   ...[9, 10, 11, 12].map((k): [number, number] => [k, 13]),
 ];
-/* a cube's centre: its top vertex down half its height (the inner Y's joint) */
-export const CUBE_CENTRE_Y = 42.857;
-export const LLM_WIRES: readonly string[] = LLM_LINKS.map(([a, b]) => {
-  const p = LLM_SLOTS[a];
-  const q = LLM_SLOTS[b];
-  return `M${p.x.toFixed(2)} ${(p.y + CUBE_CENTRE_Y * p.s).toFixed(2)}L${q.x.toFixed(2)} ${(q.y + CUBE_CENTRE_Y * q.s).toFixed(2)}`;
-});
 /* the same links as indices into the depth-sorted LLM shape */
 export const LLM_LINK_SLOTS: readonly (readonly [number, number])[] = LLM_LINKS.map(([a, b]) => [
   LLM.indexOf(LLM_SLOTS[a]),
@@ -195,6 +190,3 @@ export const LLM_LINK_SLOTS: readonly (readonly [number, number])[] = LLM_LINKS.
 export const FORMATION_SHAPES: readonly VoxelShape[] = [GEAR, ARROW, LLM, PILE_CLUSTER];
 /* the Formation card whose shape carries the wires */
 export const FORMATION_WIRED = 2;
-/* the cube's corners, for anchoring a line on a cube (left / right vertex at
-   the upper or lower edge of the side faces) */
-export const CUBE_CORNERS = { left: -36.874, right: 37.373, upper: 21.427, lower: 64.281 } as const;

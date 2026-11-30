@@ -13,6 +13,7 @@ import { SiteFooter } from "../SiteFooter";
 import { Workcase } from "../Workcase";
 import { useWorkDeck, type WorkMove, type WorkView } from "./useWorkDeck";
 import { useMotionPolicy } from "../../motion/reducedMotion";
+import { BREAKPOINTS, useMedia } from "../../motion/media";
 import {
   ARCHIVE_ROWS,
   DEFAULT_ARCHIVE_ROW,
@@ -57,7 +58,6 @@ import {
    (sessionStorage, guarded); anything else starts unfiltered. */
 
 const CONTEXT_KEY = "ccdv.work.context";
-const DESKTOP = "(min-width: 1024px)";
 
 interface WorkNavState {
   restore?: boolean;
@@ -93,25 +93,11 @@ function validCategory(value: unknown): string | null {
   return V3_ARCHIVE_CATEGORIES.includes(category) && hasRows("category", category) ? category : null;
 }
 
-/* N4 P-J (B-9): the width is read on the first render (SPA, no server
-   render), so a desktop never draws the phone layout for a frame */
-function useDesktop() {
-  const [desktop, setDesktop] = useState(() =>
-    typeof window === "undefined" ? true : window.matchMedia(DESKTOP).matches,
-  );
-  useEffect(() => {
-    const query = window.matchMedia(DESKTOP);
-    const update = () => setDesktop(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return desktop;
-}
-
 export function WorkWorkspace() {
   const { reduced } = useMotionPolicy();
-  const desktop = useDesktop();
+  /* N4 P-J (B-9): the width is read on the first render (SPA, no server
+     render), so a desktop never draws the phone layout for a frame */
+  const desktop = useMedia(BREAKPOINTS.desktop, true);
   const location = useLocation();
   const navigationType = useNavigationType();
   const navigate = useNavigate();

@@ -12,10 +12,11 @@
    is re-anchored on the symmetry that puts a corner at the front, and the
    nested cubes (which share that corner at rest) go concentric while turning,
    so the re-anchoring never pops.
-   One shared driver draws every copy (cover / module / rail) with the same
-   pose, so the curtain shows no seam; attributes are written straight to the
-   DOM (no React state per frame). The still iso pose is the server render, the
-   first paint and the reduced-motion drawing; phones and tablets keep it too. */
+   One driver draws the one mounted instance (`instance`): the desktop route
+   layer (products.tsx, B1) or the phone cover cube (ProductsCover), never both.
+   Attributes are written straight to the DOM (no React state per frame). The
+   still iso pose is the server render, the first paint and the reduced-motion
+   drawing; no step reaches phones, so their cube keeps it. */
 import { useEffect, useId, useRef } from "react";
 import { apply, IDENT, mul, rotX, rotY, type Mat3, type Vec3 } from "../marks/StudioMobileOrbit";
 import { index } from "../../motion/studioMotion";
@@ -136,8 +137,9 @@ const NEST_FULL = 0.15; // rad from a symmetric pose: nesting fully shared ...
 const NEST_NONE = 0.5; // ... and fully concentric (a front-corner switch is > 0.6)
 
 type Phase = "idle" | "spinning" | "settling";
-type Copy = { draw: (d: string[]) => void };
-const copies = new Set<Copy>();
+type Cube = { draw: (d: string[]) => void };
+/* B1: the one mounted cube (null when none is mounted) */
+let instance: Cube | null = null;
 let frame = 0;
 let last = 0;
 let timer = 0;
@@ -231,7 +233,7 @@ function render() {
      would move the inner cubes) and shares the corner again near the rest */
   const u = Math.max(0, Math.min(1, (nearest(drag).angle - NEST_FULL) / (NEST_NONE - NEST_FULL)));
   const d = drawing(pose, 1 - u * u * (3 - 2 * u));
-  for (const copy of copies) copy.draw(d);
+  instance?.draw(d);
 }
 
 function runMidway() {
@@ -277,10 +279,10 @@ function tick(now: number) {
 
 /* N4 P-L: a step began: push the cube (a kick on its spin, the sign is the
    scroll direction) and change the lit faces half-way through the step. Reduced
-   motion, no copy on the page or no duration: only the change. */
+   motion, no cube mounted or no duration: only the change. */
 export function tiltFloatingCube(direction: 1 | -1, durationMs: number, onMidway: () => void) {
   runMidway(); // a step whose change is still pending hands it over first
-  if (reducedAll || copies.size === 0 || durationMs <= 0) {
+  if (reducedAll || !instance || durationMs <= 0) {
     onMidway();
     return;
   }
@@ -323,17 +325,17 @@ export function FloatingCube({
   useEffect(() => {
     reducedAll = reduced;
     const node = svgRef.current;
-    if (reduced || !node || !window.matchMedia("(min-width: 1024px)").matches) return;
+    if (reduced || !node) return;
 
-    const copy: Copy = {
+    const self: Cube = {
       draw: (d) => paths.current.forEach((p, k) => p?.setAttribute("d", d[k])),
     };
-    copies.add(copy);
+    instance = self;
 
     return () => {
-      copies.delete(copy);
-      copy.draw(REST);
-      if (copies.size === 0) {
+      if (instance === self) instance = null;
+      self.draw(REST);
+      if (!instance) {
         cancelAnimationFrame(frame);
         window.clearTimeout(timer);
         frame = 0;

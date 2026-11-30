@@ -56,20 +56,14 @@ function scrollsInside(target: EventTarget | null, deltaY: number, root: HTMLEle
   return false;
 }
 
-/* A4: `coverPages: false` plays the first segment (the cover) as one rise
-   straight into the next stop, without paging its overflow (Products: the
-   cover's lower half carries nothing to read). A10 (OPERATOR; was A6.1's
-   `onArrive`, told on landing): `onStep` is told when a step BEGINS, with its
-   direction and duration (0 under reduced motion), so Products can move its
-   cube during the scroll. */
+/* A10 (OPERATOR; was A6.1's `onArrive`, told on landing): `onStep` is told when
+   a step BEGINS, with its direction and duration (0 under reduced motion), so
+   Products can move its cube during the scroll. */
 export function useStepScroll(
   rootRef: RefObject<HTMLElement | null>,
   stopSelector: string | null,
   reduced: boolean,
-  {
-    coverPages = true,
-    onStep,
-  }: { coverPages?: boolean; onStep?: (direction: 1 | -1, durationMs: number) => void } = {},
+  { onStep }: { onStep?: (direction: 1 | -1, durationMs: number) => void } = {},
 ) {
   const stepRef = useRef(onStep);
   stepRef.current = onStep;
@@ -99,7 +93,7 @@ export function useStepScroll(
       const stops = [...new Set(points.map((p) => Math.round(Math.min(max, Math.max(0, p)))))].sort((a, b) => a - b);
       return stops.map((start, i) => {
         const next = i + 1 < stops.length ? stops[i + 1] : null;
-        if (next === null || (i === 0 && !coverPages)) return { start, end: start, next };
+        if (next === null) return { start, end: start, next };
         return { start, end: Math.max(start, next - window.innerHeight), next };
       });
     };
@@ -265,5 +259,5 @@ export function useStepScroll(
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
     };
-  }, [rootRef, stopSelector, reduced, coverPages]);
+  }, [rootRef, stopSelector, reduced]);
 }

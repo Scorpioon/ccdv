@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { Chip } from "../studio/studioMarks";
 import { ProductsTopicArt } from "./ProductsArtwork";
 import { LitCube, type LitPattern } from "./LitCube";
 import { PENDING, PRODUCTS_TOPICS } from "../../data/productsContent";
+import { BREAKPOINTS, useMedia } from "../../motion/media";
 
 /* \\Our Software Code. CORR04 (OPERATOR): desktop is back to
    PRODUCTS_v2.svg's four columns — every topic side by side (figure, label
@@ -40,17 +41,7 @@ export function ProductsSoftwareCode({
   const tabsRef = useRef<HTMLDivElement>(null);
   const last = PRODUCTS_TOPICS.length - 1;
   /* N4 H2/H4: read the breakpoint on the first render; false when there is no window */
-  const [wide, setWide] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia("(min-width: 1024px)").matches,
-  );
-
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 1024px)");
-    const update = () => setWide(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
+  const wide = useMedia(BREAKPOINTS.desktop, false);
 
   const select = (i: number, focus = false) => {
     setSelected(i);

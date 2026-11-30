@@ -15,27 +15,23 @@ export function meta() {
   ];
 }
 
-/* Services R1 (t_20261113_servicesr1): the Studio scene grammar on the Services
-   red, in one natively scrolling document (no scroll snap, no nested vertical
-   scroller, no hijack). Replaces the R1.1 layout (stripe / hero / intro /
-   CategorySelector + ServiceDetailPanel).
+/* Services route: one document, scrolled natively on phones and tablets. On
+   desktop (>= 1024px) a wheel gesture or step key moves between stops (the
+   .pin-snap markers and the scene starts, motion/stepScroll.ts), and the index
+   pins while the red section rises over it (usePinTop). Mounted, in order,
+   inside the scene curtain:
 
-     thin masthead (sticky, takes no height; pushed in by the black Service
-     Index's top edge, as Studio A3)
-     S1  red cover       identity lockup, Whatis\\, Arrow Trace           .sv-cv
-     S2  black index     categories + voxel face left, editorial right    .sv-ix
-     S3  red Workshops   title, copy, four chips, voxel card (R4 S2)       .sv-ws
-     footer
-   (R4: Work with CCDV is unmounted, its component kept for reuse; the
-   Formation scene is replaced by Workshops, FormationScene kept unmounted.)
+     S1  ServicesCover    red cover: identity lockup, Whatis, Arrow Trace   .sv-cv
+     S2  ServiceIndex     black index: category bars and the Rubik cube
+                          (pattern mode) left, the editorial panel right     .sv-ix
+     S3  WorkshopsScene   red Workshops: title, copy, four chips, the LLM
+                          voxel card                                         .sv-red > .sv-ws
+     footer               SiteFooter
 
-   R1 CORR01 (SERVICES_v2): S2 is the 15-state voxel index, S3 the Diagnose /
-   intelligence / modular cards, S4 the Formation scene (it replaces R1's Next
-   step). S3 and S4 share one red mega-section with the square grid; S3's cards
-   hang on one desktop bus. Service data stays in data/servicesContent.ts (the one
-   canonical source); scene copy is the provisional OPERATOR draft in
-   data/servicesScenes.ts. Masthead: as Studio (A1/A3/A4), via
-   motion/routeNav.ts; phones get the M1 bar and menu with Services current. */
+   The masthead is as Studio (motion/routeNav.ts); phones get the M1 bar and
+   menu with Services current. The former Formation and Work with scenes are not
+   mounted (A5: their files are removed); Workshops takes the red section's place.
+   Service data is data/servicesContent.ts; scene copy is data/servicesScenes.ts. */
 export default function Services() {
   const { reduced } = useMotionPolicy();
   const rootRef = useRef<HTMLDivElement>(null);

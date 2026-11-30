@@ -1,10 +1,9 @@
-/* Services R4 S2: Workshops, replacing the Formation scene (FormationScene.tsx is
-   unmounted and kept). One module on the red ground: the underlined title, the
+/* Services R4 S2: Workshops, the red section's scene. One module on the red ground: the underlined title, the
    copy and four chips (toggle buttons, aria-pressed) on the left, and the
    VoxelRain drawing of the chosen shape on the right, drawn directly on the red
-   (no card, no frame, no connector paths). Choosing a chip switches the drawing
-   (the same shapes and engine as Formation: voxelShapes.ts, VoxelRain.tsx) and
-   the caption under the chips. The newsletter chip sits under the caption.
+   (no card, no frame). Choosing a chip switches the drawing (voxelShapes.ts,
+   VoxelRain.tsx) and the caption under the chips. The LLM chip's drawing carries
+   its wires, drawn over the cubes. The newsletter chip sits under the caption.
 
      desktop   one step of 1440 x 908 units: the left block (title, copy, chips,
                caption, newsletter) and the drawing are each centred on the
@@ -15,15 +14,18 @@
      phones    one snap step: title, copy, chips, caption, newsletter, then the
                drawing. */
 import { useState } from "react";
+import type { CSSProperties } from "react";
 import { CtaChip } from "../CtaChip";
 import { VoxelRain } from "./VoxelRain";
-import { FORMATION_SHAPES } from "./voxelShapes";
+import { FORMATION_SHAPES, FORMATION_WIRED, LLM_LINK_SLOTS } from "./voxelShapes";
 import { FORMATION_LINK, FORMATION_THROW, WORKSHOPS_COPY, WORKSHOP_CHIPS } from "../../data/servicesScenes";
 import { index } from "../../motion/studioMotion";
 
-/* the drawings sit centred on the Formation pile's window (x768, y3727); the
+/* the drawings sit centred on the pile window (x768, y3727, voxelShapes.ts); the
    frame is square, so the window is 800 x 800 */
 const VIEW_BOX = "368 3327 800 800";
+/* the LLM wires: each joins two cubes of the LLM shape (VoxelRain follows them) */
+const WIRE_LINKS = { shape: FORMATION_WIRED, pairs: LLM_LINK_SLOTS } as const;
 
 export function WorkshopsScene({ reduced }: { reduced: boolean }) {
   const [selected, setSelected] = useState(0);
@@ -33,7 +35,7 @@ export function WorkshopsScene({ reduced }: { reduced: boolean }) {
     <section className="sv-ws" aria-labelledby="services-workshops" data-module="workshops" data-scene>
       <div className="sv-ws__step step">
         <div className="sv-ws__text">
-          <h2 className="sv-fm__title sv-ws__title" id="services-workshops" data-spawn style={index(0)}>
+          <h2 className="sv-ws__title" id="services-workshops" data-spawn style={index(0)}>
             Workshops
           </h2>
           <p className="sv-ws__copy" data-spawn style={index(1)}>
@@ -75,6 +77,14 @@ export function WorkshopsScene({ reduced }: { reduced: boolean }) {
             rain={460}
             enterDelay={0.4}
             throwable={FORMATION_THROW}
+            links={WIRE_LINKS}
+            overlay={
+              <g className="sv-ws__wires" data-active={chip.shape === FORMATION_WIRED}>
+                {LLM_LINK_SLOTS.map((_, i) => (
+                  <path key={i} className="sv-ws__wire" data-wire pathLength={1} style={{ "--i": i } as CSSProperties} />
+                ))}
+              </g>
+            }
           />
         </div>
 

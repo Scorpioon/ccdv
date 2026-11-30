@@ -3,8 +3,8 @@
    face. A12 (OPERATOR): at rest it faces the reader square on (the front face
    only, as the approved index); the pointer, anywhere over the Service Index,
    tilts and turns it (up to ~20 / ~28 deg) on a critically damped spring.
-   Orthographic; 27 ink cubies, each outer face carrying a red / half-red /
-   blank sticker. The FRONT face always shows the selected service's 3 x 3 grid
+   Orthographic; 27 ink cubies; only the outer faces are drawn, each carrying a
+   red / half-red / blank sticker (fill-opacity 1 / 0.5 / 0). The FRONT face always shows the selected service's 3 x 3 grid
    (servicesVoxels INDEX_GRIDS); the other faces show what the moves left
    there, as on a real cube.
 
@@ -70,6 +70,9 @@ const VIEW: Mat3 = IDENT;
 /* the default rest pose: square on (a stable identity, so the default prop
    never re-runs effects) */
 const REST_DEFAULT = { rx: 0, ry: 0 };
+/* the Home and Service Index cubes' slight rest lean (Home's pose): a look
+   choice; the depth sort does not need it */
+export const CUBE_REST = { rx: 0.3, ry: -0.4 };
 const SCALE = 150; // px per cubie (A12: the square-on face fills the box, as the approved index)
 const HALF = 0.47; // cubie half-size (0.06 gaps)
 const INSET = 0.39; // sticker half-size
@@ -119,39 +122,30 @@ function buildCube(front: VoxelGrid, top: VoxelGrid, right: VoxelGrid): Cubie[] 
   return cubies;
 }
 
-/* sticker levels (A1, Services): the fill-opacity of a sticker in every mode */
-const LEVEL: readonly number[] = [0, 0.5, 1];
-/* R4: a solved real cube: every outer face carries its side's colour 0..5
-   (+x, -x, +y, -y, +z, -z) */
-const SIDE_COLOUR = (n: V) => (n[0] !== 0 ? (n[0] > 0 ? 0 : 1) : n[1] !== 0 ? (n[1] > 0 ? 2 : 3) : n[2] > 0 ? 4 : 5);
-/* A1 (Services): the six former face tints, now levels. Colour 0 (full red) ->
-   1; colour 1 (75% red) -> 0.5; colour 2 (50% red, light) -> 0; colours 3, 4, 5
-   (80 / 60 / 40% red, ink) -> 0.5. Indexed by SIDE_COLOUR (+x, -x, +y, -y, +z, -z). */
-const SIDE_LEVEL = [1, 0.5, 0, 0.5, 0.5, 0.5];
+/* A1, R4 (Services): the sticker fill-opacity levels (0 blank, 0.5 half, 1 full) */
+/* R4: a solved real cube: the six outer sides in DIRS order (+x, -x, +y, -y,
+   +z, -z), each at its level: full, half, blank, half, half, half */
+const SOLVED_LEVEL: readonly number[] = [1, 0.5, 0, 0.5, 0.5, 0.5];
 function buildSolved(): Cubie[] {
   const cubies = buildCube(indexGrids("strategy")[0], indexGrids("strategy")[1], indexGrids("strategy")[2]);
-  for (const c of cubies) for (const fc of c.faces) fc.f = SIDE_LEVEL[SIDE_COLOUR(fc.n)];
+  for (const c of cubies) for (const fc of c.faces) fc.f = SOLVED_LEVEL[DIRS.findIndex((d) => same(d, fc.n))];
   return cubies;
 }
 /* A1 (OPERATOR): the Service Index's five category patterns, explicit sticker
    levels (not move sequences; not reachable by legal moves). Each pattern is
-   six faces in DIRS order (+x, -x, +y, -y, +z, -z) of nine level digits, read
-   row-major, top row first, left to right, as the face is seen from outside
-   (stickerCell). The nine digits serve every face. A digit indexes LEVEL:
-   0 blank (fill-opacity 0), 1 half (0.5), 2 full (1). The former tint digits
-   map as SIDE_LEVEL does: old 0 -> 2, 1 -> 1, 2 -> 0, 3 -> 1, 4 -> 1, 5 -> 1.
-     0 Strategy    checkerboard (old 040404040)
-     1 Product     cross, plus (old 404000404)
-     2 Experience  stripes (old 000111222)
-     3 AI / R&D    cube in cube (old 333303333; outer ring; centre differs)
-     4 Automation  spots (old 222252222; centre differs) */
-const SAME_ON_ALL_FACES = (nine: string) => [nine, nine, nine, nine, nine, nine];
-const PATTERNS: readonly (readonly string[])[] = [
-  SAME_ON_ALL_FACES("212121212"),
-  SAME_ON_ALL_FACES("121222121"),
-  SAME_ON_ALL_FACES("222111000"),
-  SAME_ON_ALL_FACES("111121111"),
-  SAME_ON_ALL_FACES("000010000"),
+   nine levels, read row-major, top row first, left to right, as the face is seen
+   from outside (stickerCell); the same nine serve every face.
+     0 Strategy    checkerboard
+     1 Product     cross, plus
+     2 Experience  stripes
+     3 AI / R&D    cube in cube (outer ring; centre differs)
+     4 Automation  spots (centre differs) */
+const PATTERNS: readonly (readonly number[])[] = [
+  [1, 0.5, 1, 0.5, 1, 0.5, 1, 0.5, 1],
+  [0.5, 1, 0.5, 1, 1, 1, 0.5, 1, 0.5],
+  [1, 1, 1, 0.5, 0.5, 0.5, 0, 0, 0],
+  [0.5, 0.5, 0.5, 0.5, 1, 0.5, 0.5, 0.5, 0.5],
+  [0, 0, 0, 0, 0.5, 0, 0, 0, 0],
 ];
 const patternOf = (category: number) => PATTERNS[Math.max(0, Math.min(PATTERNS.length - 1, category))];
 /* a sticker's cell: row-major, top row first, left to right, as seen from outside */
@@ -161,12 +155,9 @@ function stickerCell(p: V, n: V): number {
   return row * 3 + col;
 }
 /* paint every outer sticker from the pattern, by where its cubie is now */
-function paintPattern(cubies: Cubie[], pattern: readonly string[]) {
+function paintPattern(cubies: Cubie[], pattern: readonly number[]) {
   for (const c of cubies) {
-    for (const fc of c.faces) {
-      const face = pattern[DIRS.findIndex((d) => same(d, fc.n))];
-      fc.f = LEVEL[Number(face[stickerCell(c.p, fc.n)])];
-    }
+    for (const fc of c.faces) fc.f = pattern[stickerCell(c.p, fc.n)];
   }
 }
 function buildPattern(category: number): Cubie[] {
@@ -272,11 +263,11 @@ function square(m: Mat3, center: V, n: V, h: number) {
 
 /* painter's order: during a layer turn the cube is three slabs along the turn
    axis (separated by planes, drawn far to near); inside a slab, cubies far to
-   near; each cubie's front-facing faces with their stickers. outerOnly (A1, the
-   cover): a face is drawn only where its cubie sits on the cube's outer layer
-   along that face's normal, so inner faces do not stack */
+   near; each cubie's front-facing outer faces with their stickers. A face is
+   drawn only where its cubie sits on the cube's outer layer along that face's
+   normal, so inner faces do not stack (A1: every mode) */
 const axisOf = (n: V) => (n[0] !== 0 ? 0 : n[1] !== 0 ? 1 : 2);
-function scene(cubies: Cubie[], view: Mat3, move: Move | null, angle: number, outerOnly = false): Quad[] {
+function scene(cubies: Cubie[], view: Mat3, move: Move | null, angle: number): Quad[] {
   const turning = move ? mul(view, rotAxis(move.axis, move.s * angle)) : view;
   const slabDepth = (slab: number) =>
     move && move.layer !== null ? apply(view, move.axis === 0 ? [slab, 0, 0] : [0, slab, 0])[2] : 0;
@@ -291,7 +282,7 @@ function scene(cubies: Cubie[], view: Mat3, move: Move | null, angle: number, ou
   for (const { c, m } of items) {
     for (const n of DIRS) {
       if (apply(m, n)[2] <= 1e-6) continue;
-      if (outerOnly && c.p[axisOf(n)] !== n[axisOf(n)]) continue;
+      if (c.p[axisOf(n)] !== n[axisOf(n)]) continue;
       quads.push({ d: square(m, c.p, n, HALF), sticker: false, f: 0 });
       const fc = c.faces.find((x) => same(x.n, n));
       if (fc) quads.push({ d: square(m, c.p, n, INSET), sticker: true, f: fc.f });
@@ -374,12 +365,9 @@ export function RubikCube({
       still: false,
     };
   }
-  /* shuffle (the cover) draws the outer surface only; grid and pattern draw every face */
-  const sceneOf = (cubies: Cubie[], view: Mat3, move: Move | null, angle: number) =>
-    scene(cubies, view, move, angle, mode === "shuffle");
   /* the server and the first paint: the cube at rest */
   const firstQuads = useRef<Quad[] | null>(null);
-  if (!firstQuads.current) firstQuads.current = sceneOf(sim.current.cubies, leanView(rest.rx, rest.ry), null, 0);
+  if (!firstQuads.current) firstQuads.current = scene(sim.current.cubies, leanView(rest.rx, rest.ry), null, 0);
 
   /* per path: the class and fill-opacity last written, so a frame sets only what changed */
   const painted = useRef<({ cls: string; op: string } | undefined)[]>([]);
@@ -411,7 +399,7 @@ export function RubikCube({
     s.category = category;
     if (reduced) {
       paintFront(s.cubies, front);
-      write(sceneOf(s.cubies, leanView(rest.rx, rest.ry), null, 0));
+      write(scene(s.cubies, leanView(rest.rx, rest.ry), null, 0));
       return;
     }
     s.wanted = { target: front, dir: dir === 0 && s.wanted ? s.wanted.dir : dir };
@@ -439,14 +427,14 @@ export function RubikCube({
         s.move = null;
         s.pending = null;
         paintPattern(s.cubies, patternOf(category));
-        write(sceneOf(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
+        write(scene(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
       }
       return;
     }
     const moves = randomMoves(s.queue[s.queue.length - 1] ?? s.move, SERVICE_SHUFFLE_N);
     if (reduced) {
       for (const m of moves) finish(s.cubies, m);
-      write(sceneOf(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
+      write(scene(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
       return;
     }
     s.queue.push(...moves);
@@ -460,7 +448,7 @@ export function RubikCube({
     const moves = randomMoves(s.queue[s.queue.length - 1] ?? s.move);
     if (reduced) {
       for (const m of moves) finish(s.cubies, m);
-      write(sceneOf(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
+      write(scene(s.cubies, leanView(s.pose.rx, s.pose.ry), null, 0));
       return;
     }
     s.queue.push(...moves);
@@ -513,7 +501,7 @@ export function RubikCube({
       const busy = !!s.move || s.queue.length > 0 || settling;
       if (!busy && s.still) return;
       s.still = !busy;
-      write(sceneOf(s.cubies, leanView(s.pose.rx, s.pose.ry), s.move, angle));
+      write(scene(s.cubies, leanView(s.pose.rx, s.pose.ry), s.move, angle));
     },
     () => {
       const s = sim.current;
@@ -533,7 +521,7 @@ export function RubikCube({
       s.clock = 0;
       s.nextAt = 0;
       s.still = false;
-      write(sceneOf(s.cubies, leanView(rest.rx, rest.ry), null, 0));
+      write(scene(s.cubies, leanView(rest.rx, rest.ry), null, 0));
     },
   );
 
@@ -584,10 +572,10 @@ export function RubikCube({
   return (
     <svg
       ref={svgRef}
-      className={`rc${mode === "pattern" ? " rc--pattern" : ""}${mode === "shuffle" ? " rc--shuffle" : ""}${className ? " " + className : ""}`}
+      className={`rc${mode === "shuffle" ? " rc--shuffle" : ""}${className ? " " + className : ""}`}
       data-illo=""
       onClick={mode === "shuffle" ? shuffle : undefined}
-      viewBox={mode === "pattern" ? "-240 -240 480 480" : "-270 -270 540 540"} fill="none" aria-hidden="true" focusable="false">
+      viewBox={mode === "pattern" ? "-300 -300 600 600" : "-270 -270 540 540"} fill="none" aria-hidden="true" focusable="false">
       {Array.from({ length: POOL }, (_, i) => {
         const q = quads[i];
         return (

@@ -17,9 +17,9 @@
    [x] spawn grammar 5 copies (studio, services, products, contact, ccos) -> one rule (S11)
    [ ] cover         .cv / .sv-cv / .pv-cover -> .cover
    [ ] index         .ap / .sv-ix -> .mod-index
-   [ ] rail          .bu / .sv-ww -> .rail
-   [ ] cta           .cs__cta / .sv-fm__link / .pv-panel__cta -> .cta-chip (CcosScene, FormationScene done)
-   [ ] scene-title   .cs__title / .sv-fm__title / .pv-products__title -> .scene-title
+   [ ] rail          .bu -> .rail
+   [ ] cta           .cs__cta / .pv-panel__cta -> .cta-chip (CcosScene done)
+   [ ] scene-title   .cs__title / .sv-ws__title / .pv-products__title -> .scene-title
    [ ] connector     .sc / .sv-sc -> .sc-connectors
    [x] sr-only       6 copies -> .sr-only (S11)
    [x] route accent  --route-accent (phone-bar copies folded where safe, S11)
@@ -232,7 +232,7 @@ h1, h2, p { margin: 0; font-weight: 600; }
   vector-effect: non-scaling-stroke;
 }
 :where([data-illo]:not([data-illo-keep])) [data-illo-fine] { stroke-width: var(--stroke-illustration-fine); }
-:where([data-illo]) :is([pathLength], .cg__edge, .sc__line, .sv-sc__line, .sv-fm__line, .sv-fm__wire, .sv-ca__thread, .sv-ca__ring, .wo-diagram *) {
+:where([data-illo]) :is([pathLength], .cg__edge, .sc__line, .sv-sc__line, .sv-ca__thread, .sv-ca__ring, .wo-diagram *) {
   vector-effect: none;
 }
 .site-chrome[data-chrome="leaving"] :is(.masthead, .smm__bar) { opacity: 0; }
@@ -820,7 +820,7 @@ main { display: block; outline: none; }
   .footer__col--b { grid-area: b; }
   .footer__col--c { grid-area: c; }
   /* G7: phones, the social links sit under the link columns, left-aligned */
-  .footer__social { grid-area: s; justify-self: start; margin-top: 0; margin-left: -14px; }
+  .footer__social { grid-area: s; justify-self: start; margin-top: 0; }
   .footer__col--b > div,
   .footer__col--c > div,
   .footer__col--b a {
@@ -1522,12 +1522,10 @@ main { display: block; outline: none; }
 @media (width < 1024px) {
   .step { min-height: 100svh; scroll-snap-align: start; }
   .step--phone { display: flex; flex-direction: column; justify-content: center; }
-  .bu__copy > .cta-chip,
-  .sv-ww__rail .cta-chip { align-self: flex-start; margin-top: 24px; }
+  .bu__copy > .cta-chip { align-self: flex-start; margin-top: 24px; }
 }
 @media (min-width: 1024px) {
-  .bu__intro, .bu__rail, .sv-ww__intro, .sv-ww__rail { display: contents; }
-  .sv-ww__rail > .cta-chip { display: none; }
+  .bu__intro, .bu__rail { display: contents; }
   /* C-2: "See our services" sits in the flow under the intro paragraph, 24u below it (CtaChip is the last child of .bu__copy) */
   .bu__copy > .cta-chip { margin-top: calc(24 * var(--u)); }
 }
@@ -2162,8 +2160,8 @@ main { display: block; outline: none; }
      below (was 1880); and the block's unit fits 880 to the screen height (was
      the shared 700 cap), so the second scene shows whole in one step. The
      whole block scales as one, as its connectors / tether span both scenes. */
-  :is(.r11--studio .studio-lilac, .r11--services .sv-red) { --fit-h: 880; height: calc(1560 * var(--u)); }
-  :is(.r11--studio :is(.bu, .cs, .sc), .r11--services :is(.sv-ww, .sv-fm)) { margin-top: calc(72 * var(--u)); }
+  .r11--studio .studio-lilac { --fit-h: 880; height: calc(1560 * var(--u)); }
+  .r11--studio :is(.bu, .cs, .sc) { margin-top: calc(72 * var(--u)); }
   .r11--studio .sc { height: calc(1416 * var(--u)); }
   /* R4 T4: CC.OS breathes below (fit 944, +64): the lilac block and .cs grow by 64 */
   .r11--studio .studio-lilac { --fit-h: 944; height: calc(1624 * var(--u)); }
@@ -2215,10 +2213,10 @@ main { display: block; outline: none; }
    1440 units), centred with the full-width ground left and right. The size
    tokens that carry --u are re-declared so they follow the frame's unit.
      cover   .sv-cv__frame  1118      index  .sv-ix  1042
-     red     .sv-red        1200 (Formation, the taller of its two scenes)
+     red     .sv-red         908 (Workshops; its own rule, below)
    SIZE-T1: width-led with one shared 700 cap, as /studio (STUDIO FIT). */
 @media (min-width: 1024px) {
-  .r11--services :is(.sv-cv__frame, .sv-ix, .sv-red) {
+  .r11--services :is(.sv-cv__frame, .sv-ix) {
     --fit-h: 700;
     --u: min(calc(1cqw / 14.4), calc(100svh / var(--fit-h)));
     --s: var(--u);
@@ -2235,16 +2233,15 @@ main { display: block; outline: none; }
 
   /* round 3 (OPERATOR, spread): as /studio (STUDIO FIT above): the left column
      moves left and the right column right by --gx, the ground beside the
-     frame, so the scenes reach the screen margins; the Formation figure stays
-     centred and its tether follows (FormationScene, useFrameSpread). Round 4:
+     frame, so the scenes reach the screen margins (useFrameSpread). Round 4:
      capped at 120u per side, as /studio */
   .r11--services :is(.sv-cv__frame, .sv-ix, .sv-red) {
     --gx: clamp(0px, calc((100cqw - 1440 * var(--u)) / 2), calc(120 * var(--u)));
   }
-  .r11--services :is(.sv-cv__whatis-col, .sv-cv__sq--d, .sv-ix__bars, .sv-ix__art, .sv-ww .bc, .sv-ww__copy, .sv-fm__title, .sv-fm__card--gear, .sv-fm__card--arrow, .sv-fm__sq) {
+  .r11--services :is(.sv-cv__whatis-col, .sv-cv__sq--d, .sv-ix__bars, .sv-ix__art) {
     translate: calc(-1 * var(--gx)) 0;
   }
-  .r11--services :is(.sv-cv__sq--c, .sv-cv__sq--e, .sv-cv__art, .sv-ix__panel, .sv-ww__cards-wrap, .sv-sc, .sv-fm__intro, .sv-fm__card--network, .sv-fm__card--toolmaking) {
+  .r11--services :is(.sv-cv__sq--c, .sv-cv__sq--e, .sv-cv__art, .sv-ix__panel, .sv-sc) {
     translate: var(--gx) 0;
   }
 }
@@ -2280,13 +2277,12 @@ main { display: block; outline: none; }
 /* --- motion grammar (same presets as Studio) ------------------------------- */
 
 /* --- keyboard focus: a thin ring in the scene's ink, none after a pointer -- */
-.r11--services :is(.sv-ix__slot, .sv-ix__service, .sv-ww__cards, .sv-ww__dot, .sv-fm__card, .sv-fm__link):focus { outline: none; }
-.r11--services :is(.sv-ix__slot, .sv-ix__service, .sv-ww__cards, .sv-ww__dot, .sv-fm__card, .sv-fm__link):focus-visible {
+.r11--services :is(.sv-ix__slot, .sv-ix__service):focus { outline: none; }
+.r11--services :is(.sv-ix__slot, .sv-ix__service):focus-visible {
   outline: 1px solid currentColor;
   outline-offset: 3px;
 }
 .r11--services :is(.sv-ix__slot, .sv-ix__service):focus-visible { outline-offset: -4px; }
-.r11--services .sv-fm__card:focus-visible { outline-color: var(--ccdv-ink); }
 
 /* --- thin masthead (Studio OC01-02 / A1 / A3 / A4; geometry shared, WORK-T2) --
    SiteMasthead `compact` renders the Studio compact markup; services.tsx sets
@@ -2386,8 +2382,8 @@ main { display: block; outline: none; }
 .sv-ix { position: relative; }
 /* A11 (OPERATOR): the Studio Approach layout. Five category bars (as .ap__bar,
    in the red; pointer controls, a band above and below widens the hit area)
-   over the Rubik cube (RubikCube: ink cubies with red hairlines, stickers in
-   the red at their fill, blank stickers a hairline only) */
+   over the Rubik cube (RubikCube: outer faces only, red hairlines, stickers in
+   the red at their fill; a blank sticker is empty) */
 .sv-ix__bars { display: flex; gap: calc(16 * var(--s)); }
 .sv-ix__bar {
   position: relative;
@@ -2411,17 +2407,18 @@ main { display: block; outline: none; }
 }
 .sv-ix__art { position: relative; }
 .rc { display: block; width: 100%; height: 100%; overflow: visible; }
-/* A1 (OPERATOR, Services): both cubes are hairlines. No dark bodies: every
-   path is a 0.75 px red stroke (non-scaling), the cubie faces unfilled; the
-   stickers are red at fill-opacity 0 / 0.5 / 1 (set by RubikCube in every mode) */
+/* A1 (OPERATOR, Services): the cube is hairlines. Every body path is a 0.75 px
+   red stroke (non-scaling) around an unfilled cubie face; the stickers are red
+   fill only, at fill-opacity 0 / 0.5 / 1 (set by RubikCube in every mode), so a
+   blank sticker is empty inside the cubie frame */
 .rc path { stroke: var(--ccdv-red); stroke-width: 0.75; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .rc .rc__body { fill: none; stroke-opacity: 1; }
-.rc .rc__sticker { fill: var(--ccdv-red); }
-/* N5 round 2: the Services cover's cube (and the Home tile): red body, ink
-   outline, no stickers */
-.rc--outline .rc__body { fill: var(--ccdv-red); stroke: var(--ccdv-ink); stroke-opacity: 1; stroke-width: 1px; }
-.rc--outline .rc__sticker { display: none; }
+.rc .rc__sticker { fill: var(--ccdv-red); stroke: none; }
 .rc--shuffle { cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+/* A2 (OPERATOR): the cover's cube (shuffle, on the red grid) is ink: ink
+   hairlines, ink stickers (fill-opacity levels unchanged) */
+.sv-cv__art .rc path { stroke: var(--ccdv-ink); }
+.sv-cv__art .rc .rc__sticker { fill: var(--ccdv-ink); stroke: none; }
 /* A2 (Services): no fade on the pattern stickers (the black module flickered) */
 /* the editorial column stays over the cube if a lean ever reaches it */
 .sv-ix__panel { position: relative; z-index: 1; }
@@ -2584,10 +2581,6 @@ main { display: block; outline: none; }
     border-radius: calc(8 * var(--k));
   }
 
-  /* N6 R1 A3: the Services cube does not lean on touch (its JS is told via
-     interactive, ServicesCover); the voxel pile yields vertical scroll */
-  .sv-fm__pile { touch-action: pan-y; }
-
   /* N6 R1 list: the shared list look (A4 Studio, A5 Services, B7 Products).
      A section sets --r1-accent (its strip colour) and --r1-on-accent (the ink
      on it). Inactive: ink ground, accent text and hairline, hollow square.
@@ -2621,99 +2614,19 @@ main { display: block; outline: none; }
   /* R4: the list marker (.r1-list__dot) moved to the base block at the top of this file, all widths */
 }
 
-/* --- S3 Work with CCDV. ------------------------------------------------------ */
+/* --- S3 Workshops (R4): the red section, sized by one rule below --------------- */
 .sv-red { position: relative; z-index: 2; color: var(--ccdv-ink); }
-.sv-ww__copy p { margin: 0; }
-.sv-ww__copy p + p { margin-top: calc(22 * var(--s)); }
-.sv-ww__copy { font-size: calc(17.6 * var(--s)); line-height: calc(22 * var(--s)); }
-.sv-ww__cards { display: flex; gap: calc(48 * var(--s)); }
-.sv-ww__card {
-  position: relative;
-  flex: none;
-  width: calc(284.667 * var(--s));
-  height: calc(450 * var(--s));
-  border-radius: calc(16.4354 * var(--s));
-  overflow: clip;
-  background: var(--ccdv-ink);
-}
-.sv-ww__art { position: absolute; inset: 0; }
-.sv-ww__art > .studio-art { width: 100%; height: 100%; }
-/* SERVICES_v2 capsules are 52.6 / 69.6 tall (49.3 / 65.25 here): the capsule
-   grows with its two or three lines */
-.sv-ww__caption {
-  position: absolute;
-  left: calc(12 * var(--s));
-  right: calc(12 * var(--s));
-  bottom: calc(12 * var(--s));
-  box-sizing: border-box;
-  min-height: calc(49.3 * var(--s));
-  margin: 0;
-  padding: calc(8.9 * var(--s)) calc(12.25 * var(--s));
-  border-radius: calc(10 * var(--s));
-  background: var(--ccdv-panel);
-  color: var(--ccdv-ink);
-  font-size: var(--t-small);
-  line-height: calc(16 * var(--s));
-}
-.sv-ww__dots { display: none; }
-
 @media (min-width: 1024px) {
-  /* one canvas (SERVICES_v2 y2308..4160 x 0.9375 = 1736): Work with in its
-     top 536 (the Build geometry), Formation in the 1200 below
-     A4: the block is 1560 tall (NAV-T3 block, below); the old 1736 base height is gone (R3 S11). */
-  .sv-ww { position: absolute; left: calc((100% - 1440 * var(--u)) / 2); top: 0; width: calc(1440 * var(--u)); height: calc(536 * var(--u)); }
-  .sv-ww .bc { position: absolute; left: calc(48 * var(--u)); top: calc(48 * var(--u)); width: calc(317.066 * var(--u)); height: calc(99 * var(--u)); }
-  .sv-ww__copy { position: absolute; left: calc(48 * var(--u)); top: calc(190.2 * var(--u)); width: calc(344 * var(--u)); }
-  .sv-ww__cards-wrap { position: absolute; left: calc(442 * var(--u)); top: calc(48 * var(--u)); }
-}
-
-@media (width < 1024px) {
-  .sv-ww { padding: calc(48 * var(--k)) calc(var(--x0) + 48 * var(--k)) 0; }
-  .sv-ww__copy { margin-top: calc(43.2 * var(--k)); }
-  /* R3 S7: the controlled rail, as .bu__cards-wrap (useRailSwipe) */
-  .sv-ww__cards-wrap {
-    --bleed: calc((100cqw - 390 * var(--k)) / 2 + 48 * var(--k));
-    width: auto;
-    margin: calc(64 * var(--k)) calc(-1 * var(--bleed)) 0;
-    overflow-x: clip;
-    touch-action: pan-y;
-  }
-  .sv-ww__cards {
-    gap: calc(24 * var(--k));
-    padding-inline: var(--bleed);
-    translate: calc(-1 * var(--i, 0) * (284.667 * var(--k) + 24 * var(--k)) + var(--drag, 0px)) 0;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .sv-ww__cards { transition: translate var(--dur-medium) var(--ease-out); }
-    .sv-ww__cards-wrap[data-dragging] .sv-ww__cards { transition: none; }
-  }
-  /* three dots as 44px targets (Studio's are 24px tall); the current one is
-     the open ring */
-  .sv-ww__dots { display: flex; justify-content: center; margin-top: 4px; }
-  .sv-ww__dot {
-    position: relative;
-    width: 44px;
-    height: 44px;
-    padding: 0;
-    border: 0;
-    background: none;
-    cursor: pointer;
-  }
-  .sv-ww__dot::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    box-sizing: border-box;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    background: var(--ccdv-ink);
-  }
-  .sv-ww__dot[aria-current="true"]::before {
-    border: 1px solid var(--ccdv-ink);
-    background: none;
+  /* the red block is the Workshops step alone: 908 (the 880 scene + 28), so the
+     block ends at the footer; its fit (--u) is set here and nowhere else (the
+     cover and index fit rule above does not list .sv-red) */
+  .r11--services .sv-red {
+    --fit-h: 908;
+    --u: min(calc(1cqw / 14.4), calc(100svh / var(--fit-h)));
+    --s: var(--u);
+    --t-small: max(11px, calc(13.2 * var(--s)));
+    --sm-rise: calc(16 * var(--u));
+    height: calc(908 * var(--u));
   }
 }
 
@@ -2731,183 +2644,6 @@ main { display: block; outline: none; }
 .sv-vx defs path { stroke-width: 0.6px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .sv-vx--pile defs path { stroke-width: 0.8px; }
 
-/* --- S4 Formation (R1 CORR01, SERVICES_v2 y2880..4160) ----------------------- */
-.sv-fm__title {
-  margin: 0;
-  font: inherit;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  text-decoration: underline;
-  text-underline-offset: 0.04545em;
-  text-decoration-thickness: 0.04545em;
-}
-.sv-fm__copy { margin: 0; font-size: calc(17.6 * var(--s)); line-height: calc(22 * var(--s)); }
-/* the light underlined chip link (SERVICES_v2 "Join the newsletter!") */
-.sv-fm__link {
-  position: relative;
-  display: table;
-  height: calc(18.32 * var(--s));
-  margin: calc(14 * var(--s)) 0 0 auto;
-  padding: 0 calc(1 * var(--s));
-  background: var(--ccdv-panel);
-  color: var(--ccdv-ink);
-  font-size: max(12px, calc(13.2 * var(--s)));
-  line-height: calc(18.32 * var(--s));
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-  text-decoration-thickness: 0.06em;
-  white-space: nowrap;
-}
-/* a 44px tall hit area around the small chip */
-.sv-fm__link::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
-/* the figure layer covers the whole scene under the text and the cards; only
-   its cubes take a pointer, and only a fine pointer (the throw stretch); touch
-   never does, so the page scrolls over it */
-.sv-fm__pile,
-.sv-fm__pile .sv-vx { pointer-events: none; }
-.sv-fm :is(.sv-fm__title, .sv-fm__intro, .sv-fm__cards, .sv-fm__card) { z-index: 1; }
-.sv-fm__title,
-.sv-fm__intro { position: relative; }
-@media (hover: hover) and (pointer: fine) {
-  .sv-fm__pile .sv-vx > g > use { pointer-events: auto; touch-action: none; cursor: grab; }
-  .sv-fm__pile .sv-vx[data-dragging] use { cursor: grabbing; }
-}
-.sv-fm__card {
-  position: relative;
-  display: block;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: calc(16.4354 * var(--s));
-  overflow: clip;
-  background: var(--ccdv-ink);
-  color: var(--ccdv-ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.sv-fm__art { position: absolute; inset: 0; }
-.sv-fm__caption {
-  position: absolute;
-  left: calc(12 * var(--s));
-  right: calc(12 * var(--s));
-  bottom: calc(12 * var(--s));
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  min-height: calc(33.4 * var(--s));
-  padding: calc(8 * var(--s)) calc(12.25 * var(--s));
-  border-radius: calc(10 * var(--s));
-  background: var(--ccdv-panel);
-  font-size: var(--t-small);
-  line-height: calc(16 * var(--s));
-  transition: background-color var(--dur-short) var(--sm-ease);
-}
-.sv-fm__card:hover .sv-fm__caption { background: var(--ccdv-red); }
-/* the selected card: a light ring inside its edge */
-.sv-fm__card[aria-pressed="true"] { box-shadow: inset 0 0 0 max(1px, calc(1 * var(--s))) var(--ccdv-panel); }
-.sv-fm__sq { display: block; width: calc(6.317 * var(--s)); height: calc(6.317 * var(--s)); background: var(--ccdv-ink); }
-/* the one figure -> card tether: the selected one grows once the rain has
-   landed (round 3: about 2 s, was 0.9 s for the scramble), the previous one
-   retracts. The LLM wires (round 3) draw in the same way, one after another,
-   once that figure has landed, and retract when another card is chosen */
-.sv-fm__line,
-.sv-fm__wire { fill: none; stroke: var(--ccdv-ink); stroke-width: 0.8; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.sv-fm__line[data-active="true"],
-.sv-fm__wires[data-active="true"] .sv-fm__wire { stroke-dashoffset: 0; }
-.r11--services[data-motion="on"] .sv-fm:not([data-seen="true"]) :is(.sv-fm__line, .sv-fm__wire) { stroke-dashoffset: 1; }
-@media (prefers-reduced-motion: no-preference) {
-  .sv-fm__line,
-  .sv-fm__wire { transition: stroke-dashoffset 0.4s var(--sm-ease); }
-  .sv-fm__line[data-active="true"] { transition: stroke-dashoffset 0.9s var(--sm-ease) 1.8s; }
-  .sv-fm__wires[data-active="true"] .sv-fm__wire {
-    transition: stroke-dashoffset 0.6s var(--sm-ease) calc(2.2s + var(--i, 0) * 0.04s);
-  }
-}
-
-/* A4 (OPERATOR: one scene, one step): Formation is recomposed to 880 tall
-   (was 1200) and the red block fits 880 to the screen (--fit-h; set here, as
-   the Services fit rule above would otherwise win). Title and intro move up
-   32; the cards rise to 320 (was 484.6) with tighter gaps (left 40, was
-   119.5; right 20, was 22.3) and the right pair 260 tall (was 298.5). The
-   figure layer keeps its size and drawing (phones share it) and moves up
-   184.6 as a box, so the pile sits between the cards again; FormationScene's
-   CARD_RECTS give the cards' new places in its units for the tether. */
-@media (min-width: 1024px) {
-  /* A5 (OPERATOR: air below): the block fits 908 (the 880 scene + 28), so the
-     cards end 48 above the screen's edge, as the title starts 48 below it;
-     the whole block, type included, scales ~3% smaller. No coordinate moves. */
-  /* the red block is the Workshops step alone (908); its old 1560 box was shorter than
-     the two steps it held, so the overflow ran past the footer (the strip under it) */
-  .r11--services .sv-red { --fit-h: 908; height: calc(908 * var(--u)); }
-  /* y536..1416 of the red canvas */
-  .sv-fm { position: absolute; left: calc((100% - 1440 * var(--u)) / 2); top: calc(536 * var(--u)); width: calc(1440 * var(--u)); height: calc(880 * var(--u)); }
-  .sv-fm__title { position: absolute; left: calc(48 * var(--u)); top: calc(48 * var(--u)); font-size: calc(120 * var(--u)); }
-  .sv-fm__intro { position: absolute; left: calc(1007.8 * var(--u)); top: calc(92 * var(--u)); width: calc(384 * var(--u)); }
-  /* the figure layer: 1440 x 1200 (viewBox 0..1536 x 2880..4160), from
-     -184.6 (A4); round 3: it draws past the frame's edges, so no cube is cut
-     off at the margins */
-  .sv-fm__pile { position: absolute; left: 0; top: calc(-184.6 * var(--u)); width: 100%; height: calc(1200 * var(--u)); }
-  .sv-fm__pile .sv-vx { overflow: visible; }
-  .sv-fm__card { position: absolute; width: calc(284.667 * var(--u)); }
-  .sv-fm__card--gear { left: calc(72.19 * var(--u)); top: calc(320 * var(--u)); height: calc(258 * var(--u)); }
-  .sv-fm__card--arrow { left: calc(72.19 * var(--u)); top: calc(618 * var(--u)); height: calc(242.1 * var(--u)); }
-  .sv-fm__card--network { left: calc(1131.9 * var(--u)); top: calc(320 * var(--u)); height: calc(260 * var(--u)); }
-  .sv-fm__card--toolmaking { left: calc(1131.9 * var(--u)); top: calc(600 * var(--u)); height: calc(260 * var(--u)); }
-  .sv-fm__card--gear .sv-fm__caption { min-height: calc(49.3 * var(--u)); }
-  .sv-fm__sq { display: none; } /* A5 (OPERATOR): the corner dot is removed on desktop */
-}
-
-@media (width < 1024px) {
-  .sv-fm {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    padding: calc(96 * var(--k)) calc(var(--x0) + 48 * var(--k)) calc(48 * var(--k));
-  }
-  /* nine glyphs at 0.6em = 281k inside the 294k column */
-  .sv-fm__title { font-size: calc(52 * var(--k)); }
-  .sv-fm__intro { margin-top: calc(32 * var(--k)); }
-  /* the figure across the whole 390k column: a window on the scene's
-     x200..1400 / y3300..4110 (every arrangement), no tethers */
-  .sv-fm__pile {
-    width: calc(390 * var(--k));
-    aspect-ratio: 1200 / 810;
-    overflow: hidden;
-    margin: calc(24 * var(--k)) 0 0 calc(-48 * var(--k));
-  }
-  .sv-fm__pile .sv-vx {
-    width: calc(390 * var(--k) * 1536 / 1200);
-    height: auto;
-    aspect-ratio: 1536 / 1280;
-    margin: calc(-390 * var(--k) * 420 / 1200) 0 0 calc(-390 * var(--k) * 200 / 1200);
-  }
-  .sv-fm__tethers { display: none; }
-  .sv-fm__cards {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: calc(12 * var(--k));
-    width: 100%;
-    margin-top: calc(24 * var(--k));
-  }
-  /* each card keeps its figure above a caption of up to three short lines */
-  .sv-fm__card { aspect-ratio: 1; min-height: 132px; }
-  /* R3 S8: the figure sits in a square frame (cardArt FORMATION_FRAMES) inset from the
-     card, above the caption; the chosen card shows in red (caption and ring), the others
-     step back. Desktop is untouched. */
-  .sv-fm__art { inset: 12% 12% calc(56 * var(--k)); }
-  .sv-fm__card[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ccdv-red); }
-  .sv-fm__card[aria-pressed="true"] .sv-fm__caption { color: var(--ccdv-red); }
-  .sv-fm__card[aria-pressed="false"] .sv-fm__art { opacity: 0.45; }
-  @media (prefers-reduced-motion: no-preference) {
-    .sv-fm__art { transition: opacity var(--dur-short) var(--ease-out); }
-  }
-  .sv-fm__caption { left: 8px; right: 8px; bottom: 8px; min-height: 0; padding: 6px 8px; line-height: 1.25; }
-  .sv-fm__sq { align-self: center; margin-top: calc(64 * var(--k)); }
-}
-
 /* --- desktop connectors ------------------------------------------------------ */
 .sv-sc { display: none; }
 @media (min-width: 1024px) {
@@ -2919,18 +2655,24 @@ main { display: block; outline: none; }
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .r11--services :is(.sv-fm__caption, .sv-fm__line, .sv-fm__wire) { transition: none; }
-}
 /* --- S4b Workshops (R4) -----------------------------------------------------
-   Replaces the Formation scene in the red block (WorkshopsScene.tsx): the
-   underlined title (sv-fm__title look), the copy, four chips (toggle buttons),
+   The red block's scene (WorkshopsScene.tsx): the underlined title, the copy,
+   four chips (toggle buttons),
    the plain caption and the newsletter chip on the left; the cube drawing on the
    red ground on the right (no card, no frame, no paths). One step: desktop one
    screen (908 units, the red block's fit); phones one snap step (.step). */
 .sv-ws { position: relative; }
 .sv-ws__step { box-sizing: border-box; }
-.sv-ws__title { margin: 0; }
+.sv-ws__title {
+  margin: 0;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 0.04545em;
+  text-decoration-thickness: 0.04545em;
+}
 .sv-ws__copy,
 .sv-ws__caption { margin: 0; }
 .sv-ws__chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(12 * var(--s)); }
@@ -2964,6 +2706,26 @@ main { display: block; outline: none; }
 }
 /* the caption is plain text in the copy's style, under the chips */
 .sv-ws__caption { color: var(--ccdv-ink); }
+/* A4 (OPERATOR): the LLM wires, drawn over the cubes (VoxelRain overlay). Hidden
+   (dashed out) until the LLM drawing has landed (svg[data-landed]); then each
+   draws in after the last, one after another. Reduced motion: at once. */
+.sv-ws__wire {
+  fill: none;
+  stroke: var(--ccdv-ink);
+  stroke-width: 1px;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  vector-effect: none;
+  transition: stroke-dashoffset 0.2s;
+}
+svg[data-landed] .sv-ws__wires[data-active="true"] .sv-ws__wire {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.6s var(--sm-ease) calc(var(--i) * 0.08s);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sv-ws__wire,
+  svg[data-landed] .sv-ws__wires[data-active="true"] .sv-ws__wire { transition: none; }
+}
 .sv-ws__sq { display: block; width: calc(6.317 * var(--s)); height: calc(6.317 * var(--s)); background: var(--ccdv-ink); }
 
 @media (min-width: 1024px) {
@@ -2979,8 +2741,7 @@ main { display: block; outline: none; }
     width: calc(384 * var(--u));
     translate: 0 -50%;
   }
-  /* the Formation heading rules (.sv-fm__title: absolute, spread) do not apply here */
-  .r11--services .sv-ws__title { position: static; translate: none; font-size: calc(120 * var(--u)); }
+  .r11--services .sv-ws__title { font-size: calc(120 * var(--u)); }
   .sv-ws__copy,
   .sv-ws__caption { font-size: calc(17.6 * var(--u)); line-height: calc(22 * var(--u)); }
   .sv-ws__copy { margin-top: calc(40 * var(--u)); }
@@ -3431,9 +3192,6 @@ main { display: block; outline: none; }
   border-top-right-radius: calc(12.09 * var(--pv));
 }
 .pv-code__cube { display: none; }
-/* A5: the module's and the rail's copies of the persistent cube are desktop
-   only (the phone cube is .pv-code__cube) */
-:is(.pv-scene, .pv-next) > .pv-float { display: none; }
 .pv-topic__headline[data-pending] { opacity: 0.4; }
 
 /* Products rail */
@@ -3447,15 +3205,15 @@ main { display: block; outline: none; }
   text-underline-offset: 0.04545em;
   text-decoration-thickness: 0.04545em;
 }
-/* P1b CORR03 (OPERATOR): the rail is eight slots; a product card is a
-   disclosure button and its panel drops below (ProductsRail). Desktop places
-   the cards in the rail's first row and every panel in one shared second row
-   (the slot items are `display: contents`); phones stack each panel under
-   its row. */
+/* B2 (OPERATOR): the desktop rail (ProductsRail) is a card list in column 1 and
+   the panel area in column 2 (layout in the desktop block below). A product
+   card is a disclosure button; phones use .pv-pcards instead. */
 .pv-rail { display: grid; margin: 0; padding: 0; list-style: none; }
+.pv-rail__slot { margin: 0; padding: 0; }
 .pv-card {
   position: relative;
-  display: block;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   width: 100%;
   margin: 0;
@@ -3471,18 +3229,16 @@ main { display: block; outline: none; }
 }
 button.pv-card { cursor: pointer; }
 /* the desktop card wears the phone card look (ProductsPhoneCard): a solid
-   green name bar (.pv-card__bar, always green, `v` turns to `^` when open) over
-   a green outlined art frame (.pv-card__art). A closed card dims its art frame,
-   icon and status (the source's opacity 0.2; hover 0.45), never the bar. */
-.pv-card:not([data-open="true"]) > :not(.pv-card__bar) { opacity: 0.2; transition: opacity var(--dur-micro) var(--sm-ease); }
-@media (hover: hover) {
-  button.pv-card:not([data-open="true"]):hover > :not(.pv-card__bar) { opacity: 0.45; }
-}
+   green name bar (.pv-card__bar, always green, `v` turns to `^` when open),
+   and, when open, the green outlined art strip (.pv-card__art) under it. A
+   closed card is the bar alone (B2). */
+.pv-card:not([data-open="true"]) > .pv-card__art { display: none; }
+/* R7 fix pass: the status is the button's own child (so a closed card still
+   announces it) and sits over the art strip's foot; closed, it is hidden only
+   visually */
+.pv-card:not([data-open="true"]) > .pv-card__status { clip-path: inset(50%); }
 .pv-card__bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
+  flex: none;
   display: flex;
   align-items: center;
   gap: calc(6 * var(--pv));
@@ -3499,13 +3255,16 @@ button.pv-card { cursor: pointer; }
 .pv-card__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pv-card__v { margin-left: auto; line-height: 1; }
 .pv-card[aria-expanded="true"] > .pv-card__bar > .pv-card__v { rotate: 180deg; }
-.pv-card__art,
 .pv-card__status,
 .pv-card__icon { position: absolute; }
+/* B2: the art strip grows to the list's height (flex 1) and joins the bar above */
 .pv-card__art {
+  position: relative;
+  flex: 1 1 auto;
   box-sizing: border-box;
+  min-height: calc(104.05 * var(--pv));
   border: max(0.5px, calc(0.533 * var(--pv))) solid var(--ccdv-green);
-  border-radius: calc(12.09 * var(--pv));
+  border-radius: 0 0 calc(12.09 * var(--pv)) calc(12.09 * var(--pv));
 }
 .pv-card__icon { display: block; height: auto; translate: -50% 0; }
 @media (prefers-reduced-motion: no-preference) {
@@ -3729,11 +3488,7 @@ button.pv-card { cursor: pointer; }
                re-declared so they follow it
        spread  the left column moves left and the right one right by --gx,
                the ground beside the frame, capped at 128 (120 x 1.0667)
-       curtain the cover sticks once its lower edge meets the screen's; the
-               module (z 2) rises over it and pins, one screen tall
-               (--pin-top, routeNav.usePinTop); the rail (z 3) rises over
-               the module. Both carry the page ground, so they cover what
-               they pass without a container of their own. */
+       cube    the one cube is a sticky layer behind the scenes (B1, below) */
   .pv { padding-bottom: 0; }
   .r11--products :is(.pv-cover, .pv-scene, .pv-next) {
     --fit-h: 746.67;
@@ -3748,18 +3503,27 @@ button.pv-card { cursor: pointer; }
   /* P2 CORR01 (OPERATOR): the Products rail fits the screen like the module
      above it, at the same scale, so their edges line up */
   .r11--products :is(.pv-scene, .pv-next) { --fit-h: 1000; }
-  /* R3 S2: the scene and the rail cover the sticky cover they pass, so they keep an opaque ink ground */
-  .r11--products :is(.pv-scene, .pv-next) { background-color: var(--ccdv-ink); }
-  /* R4 P2 (OPERATOR): plain stepping. No sticky layers (the 1.67-screen sticky
-     cover, the pinned module, the rising lighter rail with its dim / lift are
-     gone): cover, module and rail are ordinary blocks in flow, and the stepper
-     (useStepScroll, .pin-snap markers) walks the page one screen at a time. */
-  .r11--products .pv-scene,
-  .r11--products .pv-next { position: relative; min-height: 100svh; }
+  /* B1: the root carries the ground the scenes used to (ink and the light grid,
+     desktop); the scenes are transparent, so the one cube shows through them */
+  .r11--products {
+    background-color: var(--ccdv-ink);
+    background-image:
+      linear-gradient(var(--grid-line-light) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line-light) 1px, transparent 1px);
+    background-size: var(--grid-cell) var(--grid-cell);
+    background-attachment: fixed;
+  }
+  .r11--products :is(.pv-cover, .pv-scene, .pv-next) { background: none; }
+  /* R4 P2 (OPERATOR): plain stepping. No sticky scenes (the cover, the pinned
+     module and the rising rail are gone): cover, module and rail are ordinary
+     blocks in flow, and the stepper (useStepScroll, .pin-snap markers) walks the
+     page one screen at a time. Scenes sit above the cube layer (B1). */
+  .r11--products :is(.pv-cover, .pv-scene, .pv-next) { position: relative; z-index: 1; }
+  .r11--products :is(.pv-scene, .pv-next) { min-height: 100svh; }
   .r11--products :is(.pv-cover__whois-col, .pv-cover__sq--d, .pv-code__title) {
     translate: calc(-1 * var(--gx)) 0;
   }
-  .r11--products :is(.pv-cover__sq--c, .pv-cover__sq--e, .pv-cover__cube) {
+  .r11--products :is(.pv-cover__sq--c, .pv-cover__sq--e) {
     translate: var(--gx) 0;
   }
 
@@ -3784,52 +3548,50 @@ button.pv-card { cursor: pointer; }
   }
   .pv-cover__sq--d { left: calc(51.2 * var(--pv)); top: calc(1130.67 * var(--pv)); }
   .pv-cover__sq--e { left: calc(1474.13 * var(--pv)); top: calc(1130.67 * var(--pv)); }
-  /* the source box 563,50 1097 x 1267: past the artboard's right edge; .pv clips */
-  .pv-cover__cube { left: calc(563 * var(--pv)); top: calc(50 * var(--pv)); width: calc(1097 * var(--pv)); height: calc(1267 * var(--pv)); }
+  .r11--products .pv-products { position: relative; z-index: 1; }
 
-  /* A5 (OPERATOR): the persistent cube. Each scene's copy (`pv-float`) is
-     fixed at the same place on the screen — the cover's cube scaled by --ck,
-     its centre on the cover's x (1111.5, spread by --gx) and on the screen's
-     middle — at the cover's unit (--cu: the scenes' own --pv differ). A scene
-     clips its copy to itself (clip-path also clips fixed descendants), so the
-     rising scene's copy covers the last one exactly. Above the scene's grid
-     (z 0, first in the scene), under its panels (.pv-code, .pv-products z 1).
-     A6.1 (OPERATOR): the copies are FloatingCube, the phone cube in 3D on the
-     Studio sphere system (wobble, a kick per step); a square box one screen
-     tall (N4 P-M: 1.08 screens, its centre at 91.5% across and 48.5% down;
-     was a quarter of it past the right edge, centre at 42%), the body at 0.55 (A10: 1) and no blur (hairlines); the frosted panels (A6)
-     blur it. */
-  .r11--products :is(.pv-cover, .pv-scene, .pv-next) { clip-path: inset(0); }
-  .r11--products .pv-float {
-    --cube-s: 120svh;                        /* B5: the centre pose (the scene's first step); side below */
-    display: block;
-    position: fixed;
+  /* B1 (t_20261126_ccdvn6polish): the one persistent cube. The layer is the
+     route's first child (products.tsx): sticky to the top of the screen and a
+     screen tall, taken out of the flow (margin-bottom -100svh), behind the
+     scenes (z 0; the scenes are z 1 and transparent). It replaces one fixed
+     copy per scene: .site-shell's container-type makes it the containing block
+     for position: fixed, so those copies scrolled with the page and each was
+     clipped to its own scene. A sticky layer stays on the screen as the page
+     scrolls, and the frosted panels (A6) blur the cube behind them.
+     The centre pose: 120svh square, centre at 70% across and 48.5% down. The
+     side pose (data-cube="side" on the layer, set by products.tsx once the
+     module's top passes the screen's middle): the centre moves to 91.5% across
+     (translate) and the cube shrinks to 0.9 (108svh), nothing else changes.
+     Steps tilt the cube (A10); no kick on landing. */
+  .pv-cube-layer {
+    position: sticky;
+    top: 0;
     z-index: 0;
-    left: calc(70cqw - 0.5 * var(--cube-s));    /* B5: centre 70% across, 48.5% down */
+    height: 100svh;
+    margin-bottom: -100svh;
+    pointer-events: none;
+  }
+  .pv-cube-layer .pv-float {
+    --cube-s: 120svh;
+    position: absolute;
+    display: block;
+    left: calc(70cqw - 0.5 * var(--cube-s));
     top: calc(48.5svh - 0.5 * var(--cube-s));
     width: var(--cube-s);
     height: var(--cube-s);
-    translate: none;
-    pointer-events: none;
     overflow: visible;
+    pointer-events: none;
     transition:
-      left 0.9s ease-in-out,
-      top 0.9s ease-in-out,
-      width 0.9s ease-in-out,
-      height 0.9s ease-in-out;
+      translate 0.9s ease-in-out,
+      scale 0.9s ease-in-out;
   }
-  /* B5: the side pose, once the root carries data-cube="side" (products.tsx):
-     N4 P-M (OPERATOR, Figma): the hexagon is 90% of the screen height, centre
-     91.5% across and 48.5% down */
-  .r11--products[data-cube="side"] .pv-float {
-    --cube-s: 108svh;
-    left: calc(91.5cqw - 0.5 * var(--cube-s));
+  .pv-cube-layer[data-cube="side"] .pv-float {
+    translate: 21.5cqw 0;
+    scale: 0.9;
   }
   @media (prefers-reduced-motion: reduce) {
-    .r11--products .pv-float { transition: none; }
+    .pv-cube-layer .pv-float { transition: none; }
   }
-  /* A10 (OPERATOR): full strength, as the phone cube (was 0.55) */
-  .r11--products .pv-products { position: relative; z-index: 1; }
   /* R4 P2: the Whois rides down the cover in a column (as Studio's .cv__whois-col):
      the column spans y337.07..1130.67 (the lower squares), the copy sticks under the bar */
   .pv-cover__whois-col {
@@ -3893,15 +3655,9 @@ button.pv-card { cursor: pointer; }
   .pv-topic__body + .pv-topic__body { margin-top: calc(22 * var(--pv)); }
 
   /* "Products" 74.67, 120 under the rail section's top (FLOW-T1), the rail
-     34.4 below: eight 158.2 x 263 columns on a 24 gap (CORR04: the
-     three cards take the first three, the rest stays empty). Card nodes are placed
-     from each card's top-left, by the source ink (7.04 type). The open panel
-     sits beside the cards (CORR05); the section ends 51.2 under the rail. */
-  /* P2 CORR01: the section spreads like the module above it — the frame plus
-     --gx on each side — so "Products" and the cards start under the
-     \\Our Software Code chip (which moves left by --gx) and the panel reaches
-     as far right as the module's columns; the three cards keep their 158.2
-     column width and the panel takes the rest of the row */
+     34.4 below; the section ends 51.2 under the rail. P2 CORR01: the section
+     spreads like the module above it (the frame plus --gx on each side), so
+     "Products" and the rail start under the \\Our Software Code chip. */
   .pv-products {
     box-sizing: border-box;
     width: calc(1536 * var(--pv) + 2 * var(--gx));
@@ -3909,9 +3665,13 @@ button.pv-card { cursor: pointer; }
     padding: calc(120 * var(--pv)) calc(51.2 * var(--pv)) calc(51.2 * var(--pv));
   }
   .pv-products__title { font-size: calc(74.67 * var(--pv)); }
-  /* P3 (OPERATOR): desktop shows the card list as one column, centred (887 wide, the old panel's width) */
-  /* B1: the cards stack in column 1 (3 x 158.2 + 2 x 24 = 522.6 wide, as before),
-     one per row on a 24 gap; the panel sits in column 2 across the three rows */
+  /* B2 (OPERATOR): two columns. Column 1 is the cards (522.6 wide, the three
+     card bars' width), one row each on a 24 gap; column 2 is the panel area,
+     where every panel spans all rows and only the open one shows. The rows
+     come from ProductsRail (the open card's row is 1fr, the others auto), so
+     the open card takes the panel's height and its art strip grows (flex 1).
+     All cards closed: bars only, the panel area empty. R7 fix pass: the slots
+     are display: contents so each panel stays after its card in the DOM. */
   .pv-rail {
     grid-template-columns: calc(522.6 * var(--pv)) minmax(0, 1fr);
     column-gap: calc(24 * var(--pv));
@@ -3919,15 +3679,9 @@ button.pv-card { cursor: pointer; }
     margin-top: calc(34.4 * var(--pv));
   }
   .pv-rail__slot { display: contents; }
-  .pv-rail__slot > .pv-card { grid-column: 1; }
-  .pv-rail__slot:nth-child(1) > .pv-card { grid-row: 1; }
-  .pv-rail__slot:nth-child(2) > .pv-card { grid-row: 2; }
-  .pv-rail__slot:nth-child(3) > .pv-card { grid-row: 3; }
-  /* CORR05 (OPERATOR): two columns — the three cards on the left (columns
-     1-3), the open panel beside them in columns 4-8 (887 wide) on the cards'
-     row, top-aligned; switching slots cross-fades in that one cell (the
-     closing panel collapses as the new one opens). The panel slides in from
-     the left here instead of dropping. */
+  .pv-rail__slot > .pv-card { grid-column: 1; grid-row: var(--row); min-width: 0; }
+  /* a closed card keeps its bar height whatever its row does (only the open card stretches) */
+  .pv-rail__slot > .pv-card:not([data-open="true"]) { align-self: start; }
   /* N4 P-L (OPERATOR): an ancestor with opacity < 1 is a backdrop root, so the
      panel's blur only showed once the drop's fade ended. Here the drop never
      fades (visibility only, delayed on close); the panel itself slides out of
@@ -3935,9 +3689,10 @@ button.pv-card { cursor: pointer; }
      opacity. The row opens at full height at once (the wipe is the reveal) and
      collapses only after the wipe on close. */
   .pv-drop {
-    grid-row: 1 / span 3;
     grid-column: 2;
+    grid-row: 1 / -1;
     align-self: start;
+    min-width: 0;
     opacity: 1;
     transition:
       grid-template-rows var(--dur-medium) var(--sm-ease) var(--dur-medium),
@@ -3964,24 +3719,16 @@ button.pv-card { cursor: pointer; }
     .pv-drop .pv-panel,
     .pv-drop[data-open="true"] .pv-panel { transition: none; }
   }
-  /* B1: a wide row card, (545.31 - 48) / 3 = 165.77 tall: the green name bar on
-     top (26.68), the art strip below it (34.68 down, 104.05 tall, so it ends
-     at 138.73), the icon centred in that strip and the status line at the
-     foot (10 up from the bottom, 7.04 tall, so 10 under the strip) */
-  .pv-card { height: calc(165.77 * var(--pv)); }
-  /* the strip starts 8 under the name bar (the phone card's gap) */
-  .pv-card__art { left: 0; right: 0; top: calc(34.68 * var(--pv)); height: calc(104.05 * var(--pv)); }
+  /* B2: the card's status line sits at the foot of its art strip, centred
+     (10 up from the card's, and so the strip's, bottom edge); the icon is
+     centred in the strip */
   .pv-card__status { left: 0; right: 0; top: auto; bottom: calc(10 * var(--pv)); text-align: center; }
-  /* centre on the strip: 34.68 + 104.05 / 2 = 86.71 (replaces the per-kind
-     tops; the CC.OS offset is dropped with them, so every icon is centred) */
-  .pv-card__icon { left: 50%; top: calc(86.71 * var(--pv)); translate: -50% -50%; width: calc(var(--icon-w) * var(--pv)); }
+  .pv-card__icon { left: 50%; top: 50%; translate: -50% -50%; width: calc(var(--icon-w) * var(--pv)); }
 
-  /* CORR05: 887 wide, at least the cards' 263 tall, growing with its copy:
-     copy column 380 at 36.34 (title 35.2, body 17.6 / 22; CTA 13.07 on an 18
-     light plate, 36.3 off the bottom); the art on the right, 420 wide at 430
-     with its source proportions — CC.OS Studio's graph (490 x 530.5 ->
-     420 x 454.7, 45.31 down), LS / iDS the dark art box (909.932 x 502.879 /
-     463 -> 420 x 232.1 / 213.7, 58.121 down, rx 10). */
+  /* the panel's copy column and art (the open panel sits in column 2 of the rail):
+     copy 356 wide at 36.34 (title 17.6 / 22, CTA plate 30 min, 36.3 off the
+     bottom); the art on the right with its source proportions (CC.OS Studio's
+     graph; LS / iDS the dark art box, rx 10) */
   /* N4 P-L (OPERATOR): all three panels take the CC.OS height */
   .pv-panel {
     min-height: calc(545.31 * var(--pv));
@@ -4026,12 +3773,14 @@ button.pv-card { cursor: pointer; }
   .pv-panel__title + .pv-panel__body { margin-top: calc(35.5 * var(--pv)); }
   .pv-panel__body + .pv-panel__body { margin-top: calc(22 * var(--pv)); }
   .pv-panel__body:last-of-type { margin-bottom: calc(22 * var(--pv)); }
+  /* B3: the plate is at least 30 (the label may wrap, and the plate grows with it) */
   .pv-panel__cta {
-    height: max(30px, calc(30 * var(--pv)));
+    min-height: max(30px, calc(30 * var(--pv)));
+    padding-block: calc(6 * var(--pv));
     padding-inline: calc(12 * var(--pv));
     font-size: max(11px, calc(13.2 * var(--pv)));
     line-height: 1;
-    white-space: normal;   /* B3: the label may wrap (the height is still fixed) */
+    white-space: normal;
   }
 }
 
@@ -4040,7 +3789,7 @@ button.pv-card { cursor: pointer; }
    (y50.14). The cover keeps only the cube (x0.2379 of the desktop drawing);
    the tab list and the topic track follow (R3 S10: no pager; P4: the topics
    slide); the product cards (P3, ProductsPhoneCard) follow the title. The
-   scene flow (curtain, pin) is desktop only, as on Studio / Services. */
+   desktop cube layer (B1) is desktop only; the phone cube is the cover's. */
 @media (width < 1024px) {
   .r11--products {
     --k: min(1.5px, calc(100cqw / 390));

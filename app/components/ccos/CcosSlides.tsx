@@ -11,6 +11,7 @@ import {
   getCcosCore,
   type CcosCoreId,
 } from "../../data/ccosContent";
+import { BREAKPOINTS, useMedia } from "../../motion/media";
 
 /* The CC.OS slides (P2, PRODUCTS/CCOS.svg). P2 CORR02 (OPERATOR): ground
    #141414, every fill #171717 with a soft radius (global.css); no grid; the
@@ -55,17 +56,7 @@ export function CcosIntroSlide() {
 /* the desktop layout (>= 1024, the deck's breakpoint) */
 function useWide() {
   /* N4 H2/H4: read the breakpoint on the first render; true when there is no window */
-  const [wide, setWide] = useState(() =>
-    typeof window === "undefined" ? true : window.matchMedia("(min-width: 1024px)").matches,
-  );
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 1024px)");
-    const update = () => setWide(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
-  return wide;
+  return useMedia(BREAKPOINTS.desktop, true);
 }
 
 /* N4 P-I C-03: a phone card is modal. What lies under it is `inert`, and Tab

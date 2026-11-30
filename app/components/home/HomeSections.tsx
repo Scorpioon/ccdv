@@ -10,7 +10,7 @@ import { ContactMarkTile } from "../marks/ContactMarkTile";
 import { GearMark } from "../marks/GearMark";
 import { ProductsMarkTile } from "../marks/ProductsMarkTile";
 import { StudioWheelTile } from "../marks/StudioWheelTile";
-import { RubikCube } from "../services/RubikCube";
+import { CUBE_REST, RubikCube } from "../services/RubikCube";
 
 /* N5 BH1 (OPERATOR): the five section cards, in the order Studio, Services,
    Work, Products, Contact (NAV-T3). Each card is one link. Art is the existing
@@ -25,7 +25,6 @@ type Slug = "studio" | "services" | "work" | "products" | "contact";
 type Art = (props: { className?: string }) => ReactNode;
 
 const HOME_GRIDS = indexGrids("strategy");
-const HOME_CUBE_REST = { rx: 0.3, ry: -0.4 };
 
 function ServicesCubeTile({ className }: { className?: string }) {
   const { reduced } = useMotionPolicy();
@@ -37,7 +36,7 @@ function ServicesCubeTile({ className }: { className?: string }) {
         right={HOME_GRIDS[2]}
         category={0}
         reduced={reduced}
-        rest={HOME_CUBE_REST}
+        rest={CUBE_REST}
         interactive={false}
       />
     </span>

@@ -14,9 +14,7 @@ import { index } from "../../motion/studioMotion";
    map sheet, column B bottom); on the street (two phone captures, column C).
    Each tile takes its grid area from its own `area` and is cropped to its cell
    (object-fit cover, positioned by `focus`); the specimen is drawn whole. The
-   icon tile (`data-icon`) is a small app icon, not a full tile. `data-deck-hscroll`
-   is kept (decision R6): the mosaic no longer scrolls, so the deck's wheel
-   handling never finds a sideways strip and the wheel moves the deck. One square
+   icon tile (`data-icon`) is a small app icon, not a full tile. One square
    per featured project; the open square is the one shown, and a switch fades the
    canvas out and brings the new tiles up in order (instant under reduced motion).
    For now ADG-ARC is the only featured project. The caption opens its case. */
@@ -90,7 +88,7 @@ export function WorkMosaic({ reduced }: { reduced: boolean }) {
 
   return (
     <section className="wv3-feature" aria-label="Featured">
-      <figure className="wv3-mosaic" data-phase={phase} data-deck-hscroll aria-labelledby="wv3-caption">
+      <figure className="wv3-mosaic" data-phase={phase} aria-labelledby="wv3-caption">
         <div className="wv3-mosaic__grid" key={project.id}>
           {groupByArea(project.tiles).map((cell) => (
             <div key={cell.area} className="wv3-mosaic__cell" style={{ gridArea: cell.area }}>

@@ -31,16 +31,19 @@
                target replaces it at once; a dragged cube still follows the
                pointer but goes straight home on release (no throw, no hits).
      links     (LLM-T1, OPERATOR) while `links.shape` is the formation, every
-               `path[data-wire]` among the children joins the CENTRES of its
-               two cubes where they are on screen this frame (falling, thrown,
-               pushed), so the wires ride the physics; the slot -> cube map is
-               kept by every assignment.
+               `path[data-wire]` among the overlay's children joins the source
+               cube's right face to the target's left face where they are on
+               screen this frame (falling, thrown, pushed), so the wires ride
+               the physics; the slot -> cube map is kept by every assignment.
+               The svg carries data-landed once that formation has landed (and
+               is cleared at once on every new choice); the wires' own
+               transition is in CSS.
    React renders the first formation; afterwards the engine owns the cube
    attributes (and React never re-renders the pool). */
 import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
 import { useVisibleLoop } from "../studio/artworks";
-import { CUBE_HEX, CUBE_Y } from "./voxelShapes";
+import { CUBE_HEX, CUBE_LEFT_FACE, CUBE_RIGHT_FACE, CUBE_Y } from "./voxelShapes";
 import type { VoxelShape, VoxelSlot } from "./voxelShapes";
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -141,7 +144,7 @@ export function VoxelRain({
   throwable = false,
   morph = false,
   links,
-  children,
+  overlay,
 }: {
   shapes: readonly VoxelShape[];
   /** index of the formation to show (ignored once a cycle runs) */
@@ -166,8 +169,8 @@ export function VoxelRain({
   /** wires that follow their cubes: `pairs` are slot indices of `shapes[shape]`,
       in the order of the `path[data-wire]` children */
   links?: { shape: number; pairs: readonly (readonly [number, number])[] };
-  /** drawn under the cubes, in the same viewBox (the pile's tether lines) */
-  children?: ReactNode;
+  /** drawn over the cubes, in the same viewBox (the LLM wires) */
+  overlay?: ReactNode;
 }) {
   const id = `vx-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const svgRef = useRef<SVGSVGElement>(null);
@@ -187,31 +190,40 @@ export function VoxelRain({
     drag: null as Drag | null,
     /* slot j of the shown formation -> the cube standing on it (-1: none) */
     map: [] as number[],
+    /* clock time from which the linked wires show (their formation has landed) */
+    landAt: Infinity,
   });
   const wires = useRef<SVGPathElement[]>([]);
   const wireKeys = useRef<string[]>([]);
 
-  /* the wires join their cubes' centres as drawn now (a cube's value, offset
-     and slot); only while the linked formation is the one shown */
+  /* the wires join their cubes' faces as drawn now (a cube's value, offset and
+     slot): from the source's right face to the target's left face; only while
+     the linked formation is the one shown */
   const writeWires = () => {
     const s = sim.current;
     if (!links || s.shown !== links.shape) return;
-    const point = (j: number) => {
+    const point = (j: number, face: readonly [number, number]) => {
       const c = s.cubes[s.map[j] ?? -1];
       if (!c || !c.slot) return null;
       const [drop] = valueAt(c, s.clock);
-      return [c.slot.x + c.dx, c.slot.y + drop + c.dy + MID_Y * c.slot.s] as const;
+      return [c.slot.x + c.dx + face[0] * c.slot.s, c.slot.y + drop + c.dy + face[1] * c.slot.s] as const;
     };
     links.pairs.forEach(([a, b], n) => {
       const node = wires.current[n];
-      const p = point(a);
-      const q = point(b);
+      const p = point(a, CUBE_RIGHT_FACE);
+      const q = point(b, CUBE_LEFT_FACE);
       if (!node || !p || !q) return;
       const d = `M${p[0].toFixed(2)} ${p[1].toFixed(2)}L${q[0].toFixed(2)} ${q[1].toFixed(2)}`;
       if (d === wireKeys.current[n]) return;
       wireKeys.current[n] = d;
       node.setAttribute("d", d);
     });
+  };
+
+  /* the svg's data-landed: the linked wires show once their formation has landed */
+  const landed = () => {
+    const s = sim.current;
+    svgRef.current?.toggleAttribute("data-landed", !!links && s.shown === links.shape && s.clock >= s.landAt);
   };
 
   const href = (slot: VoxelSlot | null) => `#${id}-${slot?.ghost ? "ghost" : "ink"}`;
@@ -278,10 +290,13 @@ export function VoxelRain({
       if (c.slot) writeCube(i, c, [0, 1]);
     });
     restack();
+    s.landAt = 0;
     writeWires();
+    landed();
   };
 
-  /* morph: the first appearance, cube k falls onto slot k, lowest first */
+  /* morph: the first appearance, cube k falls onto slot k, lowest first; returns
+     the time the last cube lands */
   const rainIn = (shape: VoxelShape, clock: number, delay: number) => {
     const s = sim.current;
     const rank = new Map(
@@ -304,6 +319,7 @@ export function VoxelRain({
     s.order = depthOrder(shape);
     s.map = shape.map((_, k) => k);
     restack();
+    return clock + delay + Math.max(0, shape.length - 1) * IN_STAGGER + IN_DUR;
   };
 
   /* morph: scramble the same cubes into `shape`, each from where it is now */
@@ -452,8 +468,13 @@ export function VoxelRain({
   /* a new selection (the pile) */
   useEffect(() => {
     const s = sim.current;
-    if (cycle || active === s.shown || !shapes[active]) return;
+    if (cycle || !shapes[active]) return;
+    /* reduced motion draws the shape at once, on mount too (its wires need it) */
+    if (active === s.shown && (!reduced || s.started)) return;
     s.shown = active;
+    /* a new choice hides the wires until its own formation has landed */
+    s.landAt = Infinity;
+    landed();
     if (reduced || !s.started) {
       endDrag(true);
       snap(shapes[active]);
@@ -462,7 +483,7 @@ export function VoxelRain({
       morphTo(shapes[active], s.clock);
     } else {
       endDrag(true);
-      retarget(shapes[active], s.clock, 0);
+      s.landAt = retarget(shapes[active], s.clock, 0);
     }
   }, [active, reduced]);
 
@@ -478,19 +499,22 @@ export function VoxelRain({
         snap(shapes[s.shown] ?? []);
         if (enterDelay !== undefined) {
           snap([]);
-          if (morph) rainIn(shapes[s.shown] ?? [], clock, enterDelay);
-          else retarget(shapes[s.shown] ?? [], clock, enterDelay);
+          if (morph) s.landAt = rainIn(shapes[s.shown] ?? [], clock, enterDelay);
+          else s.landAt = retarget(shapes[s.shown] ?? [], clock, enterDelay);
         }
         if (cycle) s.next = clock + (enterDelay ?? 0) + cycle.hold;
       }
       if (cycle && clock >= s.next) {
         s.step = (s.step + 1) % cycle.order.length;
         s.shown = cycle.order[s.step];
-        s.next = retarget(shapes[s.shown] ?? [], clock, 0) + cycle.hold;
+        const at = retarget(shapes[s.shown] ?? [], clock, 0);
+        s.landAt = at;
+        s.next = at + cycle.hold;
       }
       if (throwable || morph) physics(dt, clock);
       s.cubes.forEach((c, i) => writeCube(i, c, valueAt(c, clock)));
       writeWires();
+      landed();
     },
     () => {
       const s = sim.current;
@@ -606,7 +630,6 @@ export function VoxelRain({
           <path d={CUBE_Y} stroke="var(--ccdv-ink)" />
         </g>
       </defs>
-      {children}
       <g ref={groupRef}>
         {Array.from({ length: pool }, (_, i) => {
           const slot = first.current[i] ?? null;
@@ -624,6 +647,7 @@ export function VoxelRain({
           );
         })}
       </g>
+      {overlay}
     </svg>
   );
 }

@@ -50,7 +50,6 @@
   --grid-line-dark: rgb(20 20 20 / 0.05);    /* on light / lilac grounds (R4 G1: 5% -> 8%; R5 (OPERATOR): back to 5%) */
   --grid-line-light: rgb(242 242 242 / 0.05); /* on ink */
 
-
   /* R3 S3: one stroke for every illustration (data-illo) */
   --stroke-illustration: 1px;
   --stroke-illustration-fine: 0.5px;

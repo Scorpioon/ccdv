@@ -13,11 +13,12 @@
    is a link Home (global); the pieces spawn in reading order as on Studio.
    A8 (OPERATOR): the lockup, `collapse` and squares a / b are Masthead V3
    (CoverMasthead). */
-import { Fragment, useEffect, useState } from "react";
+import { Fragment } from "react";
 import { CoverMasthead } from "../CoverMasthead";
 import { Chip } from "../studio/studioMarks";
 import { RubikCube } from "./RubikCube";
 import { SERVICES_WHATIS } from "../../data/servicesScenes";
+import { BREAKPOINTS, useMedia } from "../../motion/media";
 import { index } from "../../motion/studioMotion";
 
 const COVER_REST = { rx: 0.45, ry: -0.6 };
@@ -26,17 +27,7 @@ export function ServicesCover({ reduced }: { reduced: boolean }) {
   /* N6 R1 A3: the cube leans with the pointer on desktop only; below 1024 it
      stays at rest so a touch on the cover scrolls the page (the
      ProductsSoftwareCode breakpoint pattern; SSR-safe) */
-  const [wide, setWide] = useState(() =>
-    typeof window === "undefined" ? false : window.matchMedia("(min-width: 1024px)").matches,
-  );
-
-  useEffect(() => {
-    const query = window.matchMedia("(min-width: 1024px)");
-    const update = () => setWide(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
+  const wide = useMedia(BREAKPOINTS.desktop, false);
 
   return (
     <section className="sv-cv sv-grid" aria-labelledby="services-title" data-module>
