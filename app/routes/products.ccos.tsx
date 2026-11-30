@@ -61,7 +61,7 @@ export default function ProductsCcos() {
       key: "explainer",
       label: "The products",
       unmarked: true,
-      content: (current) => <CcosExplainerSlide current={current} selected={core} onSelect={setCore} />,
+      content: (current) => <CcosExplainerSlide current={current} reduced={reduced} selected={core} onSelect={setCore} />,
     },
     { key: "footer", label: "Footer", content: <SiteFooter />, partial: true },
   ];

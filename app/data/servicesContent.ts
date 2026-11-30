@@ -215,6 +215,6 @@ export const SERVICE_CATEGORIES: ServiceCategory[] = [
   },
 ];
 
-/* "Experience" is the one category R1.1 draws filled red, the only sourced
-   initial-state evidence for this control. */
-export const DEFAULT_SERVICE_CATEGORY_ID = "experience";
+/* R8 M5 (OPERATOR): Strategy, the first category, is the one open on first load
+   (it was "experience", the one R1.1 drew filled red). */
+export const DEFAULT_SERVICE_CATEGORY_ID = "strategy";

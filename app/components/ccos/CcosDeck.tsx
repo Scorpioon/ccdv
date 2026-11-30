@@ -18,7 +18,8 @@ import { MOTION } from "../../motion/tokens";
      keys              ArrowDown / PageDown / Space next, ArrowUp / PageUp /
                        Shift+Space back, Home / End; Space is left to a
                        focused button or link
-     touch             a 48px swipe
+     touch             a 48px vertical swipe (R8 M4: a sideways one, |dx| > |dy|,
+                       never pages; the slide-6 carousel owns it)
      focus             Tab into another slide brings it up
    An area marked `data-deck-scroll` (a slide on phones, the explainer
    detail) scrolls first and pages only at its ends. The deck clips
@@ -89,7 +90,7 @@ export function CcosDeck({
   const tailRef = useRef<HTMLElement | null>(null);
   const lockedUntil = useRef(0);
   const wheel = useRef({ sum: 0, last: 0, tail: false });
-  const touch = useRef<{ y: number; t: number; up: boolean; down: boolean } | null>(null);
+  const touch = useRef<{ x: number; y: number; t: number; up: boolean; down: boolean } | null>(null);
   /* when an area inside the deck last scrolled (its own scroll or its coast) */
   const scrolledAt = useRef(0);
   /* N4 P-I C-05: the last move came from a key, so focus may be left on the slide it left */
@@ -255,6 +256,7 @@ export function CcosDeck({
     const t = event.touches[0];
     touch.current = t
       ? {
+          x: t.clientX,
           y: t.clientY,
           t: performance.now(),
           up: scrollsFurther(event.target, -1),
@@ -268,6 +270,8 @@ export function CcosDeck({
     touch.current = null;
     if (!start || !t) return;
     const dy = start.y - t.clientY;
+    /* R8 M4 (OPERATOR): a sideways gesture (the carousel's) never pages */
+    if (Math.abs(start.x - t.clientX) > Math.abs(dy)) return;
     if (Math.abs(dy) < SWIPE_PX) return;
     const dir = dy > 0 ? 1 : -1;
     if (dir > 0 ? start.down : start.up) return;

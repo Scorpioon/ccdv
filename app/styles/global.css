@@ -1793,6 +1793,50 @@ main { display: block; outline: none; }
 .bc__gear { position: absolute; color: var(--ccdv-panel); --chip-ground: var(--ccdv-ink); }
 .bc__text { position: absolute; color: var(--ccdv-panel); line-height: 1; white-space: nowrap; }
 .bc__tm { position: relative; top: -0.5em; margin-left: 0.04em; font-size: 0.5em; line-height: 0; }
+/* R8 M2 (OPERATOR): the "Work approach" badge (BuildChip, `.bc--approach`; the
+   Services JoinedChip is not touched). Rest state = the crisp silhouette path,
+   the gear still, the full label (no JS / reduced motion / motion off: nothing
+   below applies, the goo group is display: none, no filter at rest).
+   Motion on, `.bu[data-seen="true"]` (useSceneReveal sets and clears it, so the
+   sequence replays): 0 the tab (rounded square) scales .6 -> 1 + fades (250ms);
+   250 the gear fades in (200ms); 450 the gear turns one turn (600ms, soft
+   ease-out); 900 the pill blobs out of the square's lower-right corner (500ms,
+   slight overshoot) while tab + pill are two separate shapes fused by the goo
+   filter (blur + alpha threshold); 1400 a 150ms crossfade to the exact crisp
+   path, then the goo group is hidden (visibility) so nothing blurred rests;
+   ~1400 the label types (useRetype in BuildChip). The h2 has no data-spawn, so
+   the generic reveal transition cannot override these. Unseen = hidden, snap
+   back (the module is off screen). */
+.bc--approach .bc__goo { display: none; }
+.bc--approach .bc__shape { overflow: visible; }
+.r11--studio[data-motion="on"] .bu .bc--approach .bc__goo { display: inline; }
+.r11--studio[data-motion="on"] .bu .bc--approach .bc__goo-tab,
+.r11--studio[data-motion="on"] .bu .bc--approach .bc__goo-pill { opacity: 0; transform-box: fill-box; }
+.r11--studio[data-motion="on"] .bu .bc--approach .bc__goo-tab { transform-origin: 50% 50%; }
+.r11--studio[data-motion="on"] .bu .bc--approach .bc__goo-pill { transform-origin: 0% 0%; }
+.r11--studio[data-motion="on"] .bu .bc--approach .bc__crisp,
+.r11--studio[data-motion="on"] .bu .bc--approach .bc__gear,
+.r11--studio[data-motion="on"] .bu .bc--approach .bc__text { opacity: 0; }
+.r11--studio[data-motion="on"] .bu .bc--approach[data-armed="true"] .bc__text { opacity: 1; }
+.r11--studio[data-motion="on"] .bu[data-seen="true"] .bc--approach .bc__goo-tab { animation: bc-tab-in 250ms var(--ease-out) both; }
+.r11--studio[data-motion="on"] .bu[data-seen="true"] .bc--approach .bc__goo-pill { animation: bc-pill-blob 500ms var(--ease-out) 900ms both; }
+.r11--studio[data-motion="on"] .bu[data-seen="true"] .bc--approach .bc__goo { animation: bc-goo-out 150ms linear 1400ms both; }
+.r11--studio[data-motion="on"] .bu[data-seen="true"] .bc--approach .bc__crisp { animation: bc-crisp-in 150ms linear 1400ms both; }
+.r11--studio[data-motion="on"] .bu[data-seen="true"] .bc--approach .bc__gear {
+  animation:
+    bc-gear-in 200ms var(--ease-out) 250ms both,
+    bc-gear-spin 600ms cubic-bezier(0.22, 0.7, 0.3, 1) 450ms both;
+}
+@keyframes bc-tab-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes bc-gear-in { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
+@keyframes bc-gear-spin { from { rotate: 0deg; } to { rotate: 360deg; } }
+@keyframes bc-pill-blob {
+  0% { opacity: 1; transform: scale(0.04, 0.3); }
+  65% { opacity: 1; transform: scale(1.05, 1.07); }
+  100% { opacity: 1; transform: scale(1, 1); }
+}
+@keyframes bc-goo-out { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: hidden; } }
+@keyframes bc-crisp-in { from { opacity: 0; } to { opacity: 1; } }
 .bu__copy p { margin: 0; }
 .bu__copy p + p { margin-top: calc(22 * var(--s)); }
 .bu__copy { font-size: calc(17.6 * var(--s)); line-height: calc(22 * var(--s)); }
@@ -1824,16 +1868,23 @@ main { display: block; outline: none; }
   line-height: calc(16 * var(--s));
 }
 .bu__dots { display: none; }
+/* R8 M1: the frame wrappers exist for the desktop blocks only (below 1024 they vanish) */
+.bu__frame, .cs__frame { display: contents; }
 
 @media (min-width: 1024px) {
-  /* FB_R4_5 y2164..3900 is one fixed canvas: Build in its top 536, CC.OS below,
-     the connectors over both
-     A4: the block is 1560 tall (NAV-T3 block, below); the old 1736 base height is gone (R3 S11). */
-  .bu { position: absolute; left: 0; top: 0; width: 100%; height: calc(536 * var(--u)); }
+  /* R8 M1 (OPERATOR): Build and CC.OS are two blocks in a vertical flow, each at
+     least one screen tall, its drawn frame centred in it. FB_R4_5 y2164..2700 is
+     the Build frame (536 drawn, 1440 wide) and y2700..3644 the CC.OS frame (944);
+     the children below are placed in the frame's own coordinates, and each
+     frame holds its own connectors (BuildConnectors / CcosConnectors). The
+     fixed canvas, its 1560 / 1624 heights and the absolute tops are gone. */
+  .bu { position: relative; display: flex; align-items: center; min-height: 100svh; }
+  .bu__frame { position: relative; flex: none; display: block; width: calc(1440 * var(--u)); height: calc(536 * var(--u)); margin-inline: auto; }
   .bc { position: absolute; left: calc(48 * var(--u)); top: calc(48 * var(--u)); width: calc(317.066 * var(--u)); height: calc(99 * var(--u)); }
   .bc__shape--m { display: none; }
   .bc__gear { left: calc(8.59 * var(--u)); top: calc(8.59 * var(--u)); width: calc(34.5 * var(--u)); height: calc(34.5 * var(--u)); }
   .bc__text { left: calc(65.5 * var(--u)); top: calc(61.66 * var(--u)); font-size: calc(21.82 * var(--u)); }   /* baseline 81 */
+  .bc.bc--approach { width: calc(231.444 * var(--u)); }   /* R8 M2: 317.066u - 85.622u, see BuildChip */
   .bu__copy { position: absolute; left: calc(48 * var(--u)); top: calc(190.2 * var(--u)); width: calc(344 * var(--u)); }
   .bu__cards-wrap { position: absolute; left: calc(442 * var(--u)); top: calc(48 * var(--u)); }
 }
@@ -1845,6 +1896,7 @@ main { display: block; outline: none; }
   .bc__shape--d { display: none; }
   .bc__gear { left: calc(8.19 * var(--k)); top: calc(7.97 * var(--k)); width: calc(32 * var(--k)); height: calc(32 * var(--k)); }
   .bc__text { left: calc(70.3 * var(--k)); top: calc(58.8 * var(--k)); font-size: calc(17.46 * var(--k)); }      /* baseline 74.3 */
+  .bc.bc--approach { width: calc(225.487 * var(--k)); }   /* R8 M2: 294k - 68.513k, see BuildChip */
   .bu__copy { margin-top: calc(43.2 * var(--k)); }
   /* R3 S7: a controlled rail. The wrap is the viewport: it bleeds to both screen
      edges (the section padding is cancelled) and clips; the track is a flex row
@@ -1984,9 +2036,11 @@ main { display: block; outline: none; }
    keeps its ratio at 305 x 330.2 (the viewBox slices, so a shorter box would
    crop INT / SEC) centred in the card, and the caption sits 24 below it (was
    48); the chip and the square follow the card. The CC.OS-side connector
-   ends (StudioConnectors) moved with them. */
+   ends (CcosConnectors, R8 M1) moved with them. */
 @media (min-width: 1024px) {
-  .cs { position: absolute; left: 0; top: calc(536 * var(--u)); width: 100%; height: calc(880 * var(--u)); }   /* y2700..3580 */
+  /* R8 M1: CC.OS is its own screen-tall block; its frame is 944 drawn (y2700..3644) */
+  .cs { position: relative; display: flex; align-items: center; min-height: 100svh; }
+  .cs__frame { position: relative; flex: none; display: block; width: calc(1440 * var(--u)); height: calc(944 * var(--u)); margin-inline: auto; }
   .cs__head {
     position: absolute;
     left: calc(680.494 * var(--u));
@@ -2002,7 +2056,8 @@ main { display: block; outline: none; }
   .cs__art { align-self: center; width: calc(305 * var(--u)); height: calc(330.2 * var(--u)); }
   .cs__caption { min-height: calc(82 * var(--u)); margin-top: calc(24 * var(--u)); }
   /* T4: the CTA sits 24u under the card (card 361.68 + 460.2 = 821.88), the corner square 24u under the CTA (845.88 + 18.32 + 24) */
-  .cs__cta { position: absolute; left: calc(1246 * var(--u)); top: calc(845.88 * var(--u)); width: calc(146 * var(--u)); }
+  /* R8 M1 (OPERATOR): the CTA is right-aligned to the card's right edge (982 + 410 = 1392, i.e. 48 from the frame's right), its width follows its text */
+  .cs__cta { position: absolute; left: auto; right: calc(48 * var(--u)); top: calc(845.88 * var(--u)); }
   .cs__sq { position: absolute; left: calc(1385.68 * var(--u)); top: calc(888.2 * var(--u)); }
 }
 
@@ -2075,14 +2130,14 @@ main { display: block; outline: none; }
     margin-inline: auto;
   }
   .r11--studio .ap { width: calc(1440 * var(--u)); margin-inline: auto; }
-  .r11--studio :is(.bu, .cs, .sc) { left: calc((100% - 1440 * var(--u)) / 2); width: calc(1440 * var(--u)); }
+  /* R8 M1: .bu__frame / .cs__frame are the centred 1440u frames now (blocks above) */
 
   /* R1 CORR01 round 3 (OPERATOR, spread): the size still fits the height, but
      the columns reach the screen margins. --gx is the ground beside the frame
      (0 on wide screens, where nothing changes); the left column moves left by
      it, the right column right (`translate`, which stacks with the spawn
      transform); the CC.OS title stays centred. The connectors follow in
-     StudioConnectors (useFrameSpread). Round 4 (OPERATOR): capped at 120u
+     BuildConnectors / CcosConnectors (useFrameSpread). Round 4 (OPERATOR): capped at 120u
      per side (SPREAD_CAP in app/motion/frameSpread.ts must match). */
   .r11--studio :is(.cv__frame, .ap, .studio-lilac) {
     --gx: clamp(0px, calc((100cqw - 1440 * var(--u)) / 2), calc(120 * var(--u)));
@@ -2160,12 +2215,12 @@ main { display: block; outline: none; }
      below (was 1880); and the block's unit fits 880 to the screen height (was
      the shared 700 cap), so the second scene shows whole in one step. The
      whole block scales as one, as its connectors / tether span both scenes. */
-  .r11--studio .studio-lilac { --fit-h: 880; height: calc(1560 * var(--u)); }
-  .r11--studio :is(.bu, .cs, .sc) { margin-top: calc(72 * var(--u)); }
-  .r11--studio .sc { height: calc(1416 * var(--u)); }
-  /* R4 T4: CC.OS breathes below (fit 944, +64): the lilac block and .cs grow by 64 */
-  .r11--studio .studio-lilac { --fit-h: 944; height: calc(1624 * var(--u)); }
-  .r11--studio .cs { height: calc(944 * var(--u)); }
+  /* R4 T4: CC.OS breathes below (fit 944): one shared unit for the whole lilac.
+     R8 M1 (OPERATOR): the fixed lilac heights (1560 / 1624u), the 72u margins
+     and the 1416u connector height are gone; Build and CC.OS are two
+     screen-tall blocks (min-height 100svh, frames centred), so the breathing
+     above and below each frame comes from the centring. */
+  .r11--studio .studio-lilac { --fit-h: 944; }
 
   /* FLOW-T1: what a curtain fully covers is not painted (routeNav marks it;
      the animation loops inside it pause) */
@@ -2729,18 +2784,31 @@ svg[data-landed] .sv-ws__wires[data-active="true"] .sv-ws__wire {
 .sv-ws__sq { display: block; width: calc(6.317 * var(--s)); height: calc(6.317 * var(--s)); background: var(--ccdv-ink); }
 
 @media (min-width: 1024px) {
-  .sv-ws { width: calc(1440 * var(--u)); margin-inline: auto; }
+  /* R8 M5 (OPERATOR): --ws-l is the page's left margin line (--card-x, where the
+     cover's spread marker .sv-cv__sq--d lands) in this frame's units. The red
+     block fits 908, not the cover's 700, so 48u - gx here would miss that line
+     whenever the height is the limit; the right line mirrors it */
+  .sv-ws {
+    --ws-l: calc(var(--card-x) - (100cqw - 1440 * var(--u)) / 2);
+    width: calc(1440 * var(--u));
+    margin-inline: auto;
+  }
   /* one step: the red block's fit (908), so the block ends at the footer */
   .sv-ws__step { position: relative; height: calc(908 * var(--u)); }
-  /* A4 (OPERATOR): the left block's 384 box centred on x360 (a quarter of the
-     1440 step), vertically centred; no spread translate */
+  /* R8 M5 (OPERATOR): the left block is centred in the left half, midway between
+     the margin line and the midline (720u): x = 360u + ws-l/2 (384u at 1440).
+     It sizes to its content (the nowrap title is the widest child); the copy,
+     chips and caption keep the 384u column they wrapped in before */
   .sv-ws__text {
     position: absolute;
-    left: calc(360 * var(--u) - 192 * var(--u));
+    left: calc(360 * var(--u) + var(--ws-l) / 2);
     top: 50%;
-    width: calc(384 * var(--u));
-    translate: 0 -50%;
+    width: max-content;
+    translate: -50% -50%;
   }
+  .sv-ws__copy,
+  .sv-ws__caption { max-width: calc(384 * var(--u)); }
+  .sv-ws__chips { width: calc(384 * var(--u)); }
   .r11--services .sv-ws__title { font-size: calc(120 * var(--u)); }
   .sv-ws__copy,
   .sv-ws__caption { font-size: calc(17.6 * var(--u)); line-height: calc(22 * var(--u)); }
@@ -2748,18 +2816,19 @@ svg[data-landed] .sv-ws__wires[data-active="true"] .sv-ws__wire {
   .sv-ws__chips { margin-top: calc(48 * var(--u)); }
   .sv-ws__caption { margin-top: calc(24 * var(--u)); }
   .sv-ws__join { margin-top: calc(24 * var(--u)); }
-  /* A4 (OPERATOR): the drawing's 648 box centred on x1080 (three quarters of the
-     1440 step), vertically centred; no spread translate */
+  /* R8 M5 (OPERATOR): the drawing's 648 box is centred in the right half, midway
+     between the midline and the right margin line (1440u - ws-l):
+     x = 1080u - ws-l/2 (1056u at 1440), vertically centred */
   .sv-ws__pile {
     position: absolute;
-    left: calc(1080 * var(--u) - 324 * var(--u));
+    left: calc(1080 * var(--u) - var(--ws-l) / 2 - 324 * var(--u));
     top: 50%;
     width: calc(648 * var(--u));
     aspect-ratio: 1;
     translate: 0 -50%;
   }
   .sv-ws__vx { overflow: visible; }
-  .sv-ws__sq { position: absolute; left: calc(48 * var(--u)); bottom: calc(48 * var(--u)); }
+  .sv-ws__sq { position: absolute; left: var(--ws-l); bottom: calc(48 * var(--u)); }
 }
 
 @media (width < 1024px) {
@@ -3581,9 +3650,11 @@ button.pv-card { cursor: pointer; }
     height: var(--cube-s);
     overflow: visible;
     pointer-events: none;
+    /* R8 M6 (OPERATOR): the pose lasts as long as the step that set it
+       (--pose-ms, written on the layer by products.tsx; 0.9s when unset) */
     transition:
-      translate 0.9s ease-in-out,
-      scale 0.9s ease-in-out;
+      translate var(--pose-ms, 0.9s) ease-in-out,
+      scale var(--pose-ms, 0.9s) ease-in-out;
   }
   .pv-cube-layer[data-cube="side"] .pv-float {
     translate: 21.5cqw 0;
@@ -3666,22 +3737,37 @@ button.pv-card { cursor: pointer; }
   }
   .pv-products__title { font-size: calc(74.67 * var(--pv)); }
   /* B2 (OPERATOR): two columns. Column 1 is the cards (522.6 wide, the three
-     card bars' width), one row each on a 24 gap; column 2 is the panel area,
+     card bars' width), one row each, 24 apart; column 2 is the panel area,
      where every panel spans all rows and only the open one shows. The rows
-     come from ProductsRail (the open card's row is 1fr, the others auto), so
+     come from ProductsRail (the open card's row is 1fr, the others 0fr), so
      the open card takes the panel's height and its art strip grows (flex 1).
      All cards closed: bars only, the panel area empty. R7 fix pass: the slots
      are display: contents so each panel stays after its card in the DOM. */
   .pv-rail {
+    /* R8 M6 (OPERATOR): the rows animate (ProductsRail writes minmax(min, 1fr | 0fr)
+       per card plus a trailing row, so the track list never changes length).
+       No row-gap: cards 2 onwards carry the 24 as a top margin that their row
+       minimum (--pv-row) includes, so a 0fr row still keeps bar + gap. */
+    --pv-bar: max(26px, calc(26.68 * var(--pv)));
+    --pv-gap: calc(24 * var(--pv));
+    --pv-row: calc(var(--pv-bar) + var(--pv-gap));
     grid-template-columns: calc(522.6 * var(--pv)) minmax(0, 1fr);
     column-gap: calc(24 * var(--pv));
-    row-gap: calc(24 * var(--pv));
+    row-gap: 0;
     margin-top: calc(34.4 * var(--pv));
+    transition: grid-template-rows var(--dur-medium) var(--sm-ease);
   }
   .pv-rail__slot { display: contents; }
   .pv-rail__slot > .pv-card { grid-column: 1; grid-row: var(--row); min-width: 0; }
-  /* a closed card keeps its bar height whatever its row does (only the open card stretches) */
-  .pv-rail__slot > .pv-card:not([data-open="true"]) { align-self: start; }
+  .pv-rail__slot:not(:first-child) > .pv-card { margin-top: var(--pv-gap); }
+  /* R8 M6 (OPERATOR): a closed card stretches with its row (no align-self:
+     start) and clips what its row cannot show: the art strip is always
+     rendered (it was display: none), so it wipes in and out with the row.
+     contain: size keeps the cards out of the row sizing (the spanning panel
+     and the fr values size the rows). The art is aria-hidden and sits inside
+     the button, so nothing in it is reachable or announced when clipped. */
+  .pv-card { overflow: hidden; contain: size; }
+  .pv-card:not([data-open="true"]) > .pv-card__art { display: block; }
   /* N4 P-L (OPERATOR): an ancestor with opacity < 1 is a backdrop root, so the
      panel's blur only showed once the drop's fade ended. Here the drop never
      fades (visibility only, delayed on close); the panel itself slides out of
@@ -3714,6 +3800,7 @@ button.pv-card { cursor: pointer; }
     clip-path: inset(0 0 0 0 round 0 calc(12.09 * var(--pv)) 0 0);
   }
   @media (prefers-reduced-motion: reduce) {
+    .pv-rail,
     .pv-drop,
     .pv-drop[data-open="true"],
     .pv-drop .pv-panel,
@@ -4178,7 +4265,8 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
 .cc-map__links path { transition: opacity 0.35s var(--sm-ease); }
 .cc-map [data-gone="true"] { opacity: 0; }
 .cc-map__button:disabled { pointer-events: none; }
-.cc-map__core[data-blink="true"] { animation: cc-blink 0.45s var(--sm-ease) 0.3s 2; }
+/* R8 M4 (OPERATOR): only the focused core's solid cube blinks (was the whole group of both) */
+.cc-map__core[data-blink="true"] .cc-map__solid { animation: cc-blink 0.45s var(--sm-ease) 0.3s 2; }
 @keyframes cc-blink {
   50% { opacity: 0.2; }
 }
@@ -4221,27 +4309,14 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
 .cc-card__title { align-self: center; }
 .cc-card__row { margin-top: calc(22 * var(--k, 1px)); }
 .cc-card__row p + p { margin-top: calc(12 * var(--k, 1px)); }
-.cc-card__facts { margin-top: auto; padding-top: calc(22 * var(--k, 1px)); }
 .cc-type { animation: cc-type 0.7s steps(28, end) both; animation-delay: calc(0.2s + var(--k-line, 0) * 0.5s); }
 @keyframes cc-type {
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }
 }
-.cc-excard {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  background: rgb(20 20 20 / 0.55);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  animation: cc-card-in 0.35s var(--sm-ease) both;
-}
-.cc-excard .cc-card { animation: none; }
-.cc-excard .cc-close { margin-bottom: calc(26 * var(--k, 1px)); }
 @media (prefers-reduced-motion: reduce) {
-  .cc-map__core[data-blink="true"],
+  .cc-map__core[data-blink="true"] .cc-map__solid,
   .cc-card,
-  .cc-excard,
   .cc-type { animation: none; }
 }
 
@@ -4363,40 +4438,117 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
   .cc-statement__copy { font-size: calc(19.2 * var(--k)); line-height: calc(28 * var(--k)); }
   .cc-statement--flip .cc-statement__art { order: 1; }
 
-  /* 3 — P2 CORR03 (image 32): the diagram alone; a tap opens the card */
+  /* 3 — P2 CORR03 (image 32): the diagram alone; a tap opens the card.
+     R8 M4 (OPERATOR): the map's box fills the slide's height and centres the
+     diagram vertically in it (the box was as tall as the diagram) */
   .cc-map-slide .cc-info { display: none; }
-  .cc-map-slide[data-stage="card"] .cc-box { opacity: 0; }
-
-  /* 6 — the list as a wrapping row of chips; P2 CORR03 (image 31): the
-     detail is the card a tap opens (it no longer scrolls under the chips) */
-  .cc-explainer { overflow: hidden; justify-content: safe center; }
-  .cc-explainer .cc-explainer__detail { display: none; }
-  .cc-explainer__list { padding: 0; background: none; }
-  .cc-explainer__mark { width: calc(160 * var(--k)); }
-  .cc-explainer__items { display: flex; flex-wrap: wrap; gap: 6px; margin-top: calc(16 * var(--k)); }
-  .cc-explainer__items li:first-child { border-bottom: 0; }
-  .cc-explainer__item {
-    gap: 6px;
-    min-height: 32px;
-    padding: 0 8px 0 6px;
-    border: 1px solid rgb(217 217 217 / 0.4);
-    font-size: calc(13.2 * var(--k));
-  }
-  .cc-explainer__item[aria-pressed="true"] { border-color: var(--ccdv-panel); text-decoration: none; }
-  .cc-explainer__icon { width: 18px; }
-  .cc-explainer__detail {
+  .cc-map-slide .cc-box {
     flex: 1 1 auto;
     min-height: 0;
-    padding: calc(22 * var(--k)) calc(18 * var(--k));
-    overflow-y: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
-  .cc-explainer__pair { column-gap: calc(16 * var(--k)); }
-  .cc-explainer .cc-info__name,
+  .cc-map-slide .cc-map { width: 100%; }
+  .cc-map-slide[data-stage="card"] .cc-box { opacity: 0; }
+
+  /* 6 — R8 M4 (OPERATOR, Frame 704): a carousel of seven floppy cards (the
+     chips and the tap-to-open card went). Same mechanics as Studio's Build
+     rail (.bu__cards): the viewport clips at the content column; the track
+     is moved by translate from --i (the core) and --drag (the finger,
+     useRailSwipe); the next card peeks (282k card, 12k gap, 334k column). */
+  .cc-explainer { overflow: hidden; justify-content: safe center; }
+  .cc-explainer__mark { width: calc(160 * var(--k)); }
+  .cc-explainer--cards { gap: calc(16 * var(--k)); }
+  .cc-explainer__title { margin: 0; font: inherit; font-size: calc(20 * var(--k)); line-height: calc(26 * var(--k)); }
+  .cc-excar { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; touch-action: pan-y; }
+  .cc-excar__viewport { flex: 1 1 auto; min-height: 0; display: flex; overflow-x: clip; }
+  .cc-excar__track {
+    flex: none;
+    display: flex;
+    gap: calc(12 * var(--k));
+    translate: calc(-1 * var(--i, 0) * (294 * var(--k)) + var(--drag, 0px)) 0;
+  }
+  .cc-excar__track:focus { outline: none; }
+  .cc-excar__track:focus-visible { outline: 1px solid var(--ccdv-panel); outline-offset: 4px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .cc-excar__track { transition: translate 0.45s var(--cc-ease); }
+    .cc-excar[data-dragging] .cc-excar__track { transition: none; }
+  }
+  /* the floppy: one cut corner (top right) and the write-protect notch
+     (bottom edge, near the right), both in the one clip-path */
+  .cc-fl {
+    --cut: calc(18 * var(--k));
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: calc(282 * var(--k));
+    min-height: 0;
+    overflow: hidden;
+    background: var(--ccdv-panel);
+    color: var(--ccdv-ink);
+    clip-path: polygon(
+      0 0,
+      calc(100% - var(--cut)) 0,
+      100% var(--cut),
+      100% 100%,
+      calc(100% - 40 * var(--k)) 100%,
+      calc(100% - 40 * var(--k)) calc(100% - 8 * var(--k)),
+      calc(100% - 52 * var(--k)) calc(100% - 8 * var(--k)),
+      calc(100% - 52 * var(--k)) 100%,
+      0 100%
+    );
+  }
+  .cc-fl__bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: calc(10 * var(--k));
+    padding: calc(10 * var(--k)) calc(24 * var(--k)) calc(10 * var(--k)) calc(14 * var(--k));
+    background: var(--bar);
+    color: var(--ccdv-panel);
+  }
+  .cc-fl[data-tone="ink"] .cc-fl__bar { color: var(--ccdv-ink); }
+  .cc-fl__icon { flex: none; display: block; width: calc(30 * var(--k)); height: auto; }
+  .cc-fl__name { margin: 0; font: inherit; font-size: calc(19 * var(--k)); line-height: calc(24 * var(--k)); }
+  .cc-fl__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: calc(14 * var(--k)) calc(16 * var(--k)) calc(18 * var(--k));
+    font-size: calc(13.2 * var(--k));
+    line-height: calc(19 * var(--k));
+  }
+  .cc-fl__label { margin: calc(14 * var(--k)) 0 calc(4 * var(--k)); font-size: max(10px, calc(11.5 * var(--k))); line-height: calc(16 * var(--k)); opacity: 0.6; }
+  .cc-fl__label:first-child { margin-top: 0; }
+  .cc-fl__area { font-size: calc(17 * var(--k)); line-height: calc(23 * var(--k)); }
+  .cc-fl__text { margin-top: calc(10 * var(--k)); }
+  .cc-fl__text p + p { margin-top: calc(8 * var(--k)); }
+  .cc-fl__list { margin: 0; padding: 0; list-style: none; }
+  .cc-fl__list li::before { content: "- "; }
+  /* seven dots, 9.125 apart (as .bu__dot); the current one is the open ring */
+  .cc-excar__dots { flex: none; display: flex; justify-content: center; height: 24px; margin-top: calc(10 * var(--k)); }
+  .cc-excar__dot { position: relative; width: calc(9.125 * var(--k)); height: 24px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .cc-excar__dot::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    box-sizing: border-box;
+    width: calc(6 * var(--k));
+    height: calc(6 * var(--k));
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--ccdv-panel);
+  }
+  .cc-excar__dot[aria-current="true"]::before {
+    width: calc(5.47 * var(--k));
+    height: calc(5.47 * var(--k));
+    border: max(1px, calc(0.53 * var(--k))) solid var(--ccdv-panel);
+    background: none;
+  }
   .cc-info__area { font-size: calc(20 * var(--k)); line-height: calc(26 * var(--k)); }
-  .cc-explainer__text { margin-top: calc(22 * var(--k)); font-size: calc(15.2 * var(--k)); line-height: calc(22 * var(--k)); }
-  .cc-explainer__text p + p { margin-top: calc(12 * var(--k)); }
-  .cc-explainer__lists { margin-top: calc(22 * var(--k)); font-size: calc(13.2 * var(--k)); line-height: calc(20 * var(--k)); }
-  .cc-explainer__facts { margin-top: calc(22 * var(--k)); padding-top: calc(16 * var(--k)); }
 }
 /* === end CC.OS DECK ========================================================= */
 

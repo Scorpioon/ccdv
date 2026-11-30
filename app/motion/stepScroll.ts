@@ -58,12 +58,14 @@ function scrollsInside(target: EventTarget | null, deltaY: number, root: HTMLEle
 
 /* A10 (OPERATOR; was A6.1's `onArrive`, told on landing): `onStep` is told when
    a step BEGINS, with its direction and duration (0 under reduced motion), so
-   Products can move its cube during the scroll. */
+   Products can move its cube during the scroll. R8 M6 (OPERATOR): it also gets
+   `to`, the step's target scrollY, so a listener can decide from where the step
+   ends (Products' cube pose) instead of following the eased scroll. */
 export function useStepScroll(
   rootRef: RefObject<HTMLElement | null>,
   stopSelector: string | null,
   reduced: boolean,
-  { onStep }: { onStep?: (direction: 1 | -1, durationMs: number) => void } = {},
+  { onStep }: { onStep?: (direction: 1 | -1, durationMs: number, to: number) => void } = {},
 ) {
   const stepRef = useRef(onStep);
   stepRef.current = onStep;
@@ -136,13 +138,13 @@ export function useStepScroll(
       const direction = distance > 0 ? 1 : -1;
       if (reduced) {
         window.scrollTo({ top: to, behavior: "instant" });
-        stepRef.current?.(direction, 0);
+        stepRef.current?.(direction, 0, to);
         return;
       }
       /* N4 P-K C: the duration follows the distance (a rise of more than one
          screen takes longer, so its speed stays near a one-screen step's) */
       const seconds = Math.min(STEP_MAX_S, STEP_S * Math.max(1, Math.abs(distance) / window.innerHeight));
-      stepRef.current?.(direction, seconds * 1000);
+      stepRef.current?.(direction, seconds * 1000, to);
       animating = true;
       const begin = performance.now();
       const tick = (now: number) => {

@@ -7,9 +7,9 @@
 
      desktop   one step of 1440 x 908 units: the left block (title, copy, chips,
                caption, newsletter) and the drawing are each centred on the
-               screen's horizontal midline (the drawing's centre sits at the
-               right column's middle); the left block 48 from the left edge and
-               the drawing 48 from the right edge. The drawing is pick-up and
+               screen's horizontal midline; each is centred in its half, measured
+               from the page's margin lines (--card-x; the left block at 384 and
+               the drawing at 1056 at 1440). The drawing is pick-up and
                throw-able with a fine pointer (the Formation pile pattern).
      phones    one snap step: title, copy, chips, caption, newsletter, then the
                drawing. */

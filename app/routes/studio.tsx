@@ -4,7 +4,6 @@ import { StudioCover } from "../components/studio/StudioCover";
 import { ApproachPanel } from "../components/studio/ApproachPanel";
 import { BuildScene } from "../components/studio/BuildScene";
 import { CcosScene } from "../components/studio/CcosScene";
-import { StudioConnectors } from "../components/studio/studioMarks";
 import { useMotionPolicy } from "../motion/reducedMotion";
 import { useCoverStage, useSceneReveal } from "../motion/studioMotion";
 import { useBoundaryNav, useNavIdle, usePinTop } from "../motion/routeNav";
@@ -28,8 +27,12 @@ export function meta() {
      S4  lilac CC.OS     title row, copy, globe, graph card, link      .cs
      footer
 
-   S3 and S4 share one lilac mega-section with the square grid (the cover is the
-   other); on desktop the V2 hairlines join them (StudioConnectors). Modules live
+   S3 and S4 share one lilac section with the square grid (the cover is the
+   other). R8 M1 (OPERATOR): on desktop they are two blocks in a vertical flow,
+   each at least one screen tall with its drawn frame centred (Build 536u, CC.OS
+   944u, one shared unit); each frame draws its own hairlines (BuildConnectors,
+   CcosConnectors) behind its content, so Build shows alone and the CC.OS stop is
+   its own screen. Modules live
    in components/studio; motion presets and the reveal observer in
    motion/studioMotion.ts; the asset/component registry is in the R3 report.
 
@@ -88,7 +91,6 @@ export default function Studio() {
         <div className="studio-lilac studio-grid" ref={lilacRef}>
           <BuildScene reduced={reduced} />
           <CcosScene reduced={reduced} />
-          <StudioConnectors />
         </div>
       </main>
 

@@ -100,7 +100,8 @@ function CoreDrawing({ id, uid }: { id: CcosCoreId; uid: string }) {
 
 /* P2 CORR03 (OPERATOR, phones): `selected` may be null (the whole diagram,
    every core thin); `focus` removes every branch but CC.OS and that core, and
-   `blink` makes the two left blink before the card opens (CcosSlides).
+   `blink` makes only the focused core's solid cube blink before the card
+   opens (CcosSlides). R8 M4 (OPERATOR): was both left cores, the whole group.
    N4 P-I C-02: `pressed` is the user's choice for `aria-pressed` when the
    drawn core differs from it (the desktop walk); it defaults to `selected`. */
 export function CcosCoreMap({
@@ -136,7 +137,7 @@ export function CcosCoreMap({
             className="cc-map__core"
             data-selected={core.id === selected}
             data-gone={gone(core.id)}
-            data-blink={blink && !gone(core.id)}
+            data-blink={blink && core.id === focus}
           >
             <CoreDrawing id={core.id} uid={uid} />
           </g>

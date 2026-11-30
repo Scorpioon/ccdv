@@ -3,9 +3,11 @@
 
    Title row (hex mark + underlined CC.OS), copy, the CC.OS globe (desktop only:
    the mobile original has none), the graph card (black 410 x 571.89, rx 16.44:
-   the seven-node graph, then a light caption capsule) and the light "Read dev
-   notes" chip. The external hairlines that tie this chapter to Build are
-   StudioConnectors (desktop only).
+   the seven-node graph, then a light caption capsule) and the light "See more
+   products" chip (R8 M1, OPERATOR: was "Read dev notes", now to /products). Its
+   hairlines are CcosConnectors (desktop only), the first child of `.cs__frame`
+   (the centred 944u drawing of this one-screen block), so they paint behind
+   the card and the chip.
 
    The graph is the original's: seven nested-hexagon nodes (outer / ring / core
    with three ticks), CCOS in the centre, INT above, SEC below, WRK and ARC
@@ -16,7 +18,7 @@ import { useId } from "react";
 import type { CSSProperties } from "react";
 import { CtaChip } from "../CtaChip";
 import { CcosGyro } from "./artworks";
-import { CcosHexMark } from "./studioMarks";
+import { CcosConnectors, CcosHexMark } from "./studioMarks";
 import { CCOS_CAPTION, CCOS_COPY } from "../../data/studioApproach";
 import { CCOS_GRAPH_ORDER, CCOS_GRAPH_STEP, index } from "../../motion/studioMotion";
 
@@ -110,6 +112,8 @@ export function CcosScene({ reduced }: { reduced: boolean }) {
   const markId = `ccm-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   return (
     <section className="cs step" aria-labelledby="ccos-title" data-scene data-module>
+      <div className="cs__frame">
+      <CcosConnectors />
       <div className="cs__head" data-spawn style={index(0)}>
         <CcosHexMark id={markId} />
         <h2 className="cs__title" id="ccos-title">
@@ -132,8 +136,9 @@ export function CcosScene({ reduced }: { reduced: boolean }) {
         <p className="cs__caption">{CCOS_CAPTION}</p>
       </div>
 
-      <CtaChip className="cs__cta" to="/products/ccos" label="Read dev notes" spawn style={index(4)} />
+      <CtaChip className="cs__cta" to="/products" label="See more products" spawn style={index(4)} />
       <span className="cs__sq" aria-hidden="true" />
+      </div>
     </section>
   );
 }

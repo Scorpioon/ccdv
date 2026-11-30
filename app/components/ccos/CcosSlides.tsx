@@ -8,10 +8,12 @@ import {
   CCOS_INTRO,
   CCOS_LOCAL,
   CCOS_MODULAR,
+  PENDING,
   getCcosCore,
   type CcosCoreId,
 } from "../../data/ccosContent";
 import { BREAKPOINTS, useMedia } from "../../motion/media";
+import { useRailSwipe } from "../../motion/useRailSwipe";
 
 /* The CC.OS slides (P2, PRODUCTS/CCOS.svg). P2 CORR02 (OPERATOR): ground
    #141414, every fill #171717 with a soft radius (global.css); no grid; the
@@ -110,11 +112,11 @@ function CloseButton({ onClose, label }: { onClose: () => void; label: string })
    selection (and so the explainer) changes only on a click. */
 const CYCLE: CcosCoreId[] = ["wrkops", "kaia", "aethernos", "kron", "panoptes", "kairon"];
 const CYCLE_MS = 4000;
-/* phones: the other branches go and the two left blink, then the card */
+/* phones: the other branches go and the tapped core blinks (R8 M4: only it), then the card */
 const BLINK_MS = 1000;
 
 /* 3 — the core map and what the selected core is for. Phones (image 32): the
-   whole diagram first; a tap keeps CC.OS and that core, both blink, and a
+   whole diagram first; a tap keeps CC.OS and that core, that core blinks, and a
    card opens over the slide and writes the core in, line by line; its x
    brings the diagram back. */
 export function CcosMapSlide({
@@ -275,64 +277,35 @@ export function CcosLocalSlide({ current, reduced }: { current: boolean; reduced
 
 /* 6 — each product: the list (CC.OS and the six cores) and its detail, the
    detail given most of the width (CORR01: "let this table breathe").
-   P2 CORR03 (OPERATOR, image 31): on phones the detail no longer scrolls under
-   the chips (it trapped the deck); a tap opens a card that fits the screen
-   over the blurred list — Core and Main Area, Keywords, the description, Dev
-   State and Public Release — and its x closes it. */
+   R8 M4 (OPERATOR, Frame 704): phones and tablets get a card carousel instead
+   (CcosExplainerCards): seven floppy-disk cards, one per core, the next one
+   peeking at the edge, swiped like Studio's Build rail; the carousel and the
+   map share the one selected core, so swiping a card selects that core for the
+   whole deck. The chip list and its tap-to-open card are gone (P2 CORR03). */
 export function CcosExplainerSlide({
-  current,
+  reduced,
   selected,
   onSelect,
 }: {
   current: boolean;
+  reduced: boolean;
   selected: CcosCoreId;
   onSelect: (id: CcosCoreId) => void;
 }) {
   const wide = useWide();
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    if (!current || wide) setOpen(false);
-  }, [current, wide]);
+  return wide ? (
+    <CcosExplainerWide selected={selected} onSelect={onSelect} />
+  ) : (
+    <CcosExplainerCards reduced={reduced} selected={selected} onSelect={onSelect} />
+  );
+}
+
+/* the desktop layout, as it was (R8 M4: its phone-only `open` card is gone) */
+function CcosExplainerWide({ selected, onSelect }: { selected: CcosCoreId; onSelect: (id: CcosCoreId) => void }) {
   const core = getCcosCore(selected);
   return (
-    <div className="cc-frame cc-explainer" data-open={open || undefined}>
-      {open ? (
-        <div className="cc-excard">
-          <div className="cc-card" role="dialog" aria-modal="true" aria-label={core.name} data-deck-scroll onKeyDown={keepTab}>
-            <CloseButton label={`Close ${core.name}`} onClose={() => setOpen(false)} />
-            <div className="cc-explainer__pair">
-              <div>
-                <p className="cc-info__label">Core:</p>
-                <p className="cc-info__name">{core.name}</p>
-              </div>
-              <div>
-                <p className="cc-info__label">Main Area:</p>
-                <p className="cc-info__area">{core.area}</p>
-              </div>
-            </div>
-            <div className="cc-card__row">
-              <p className="cc-info__label">Keywords:</p>
-              <p className="cc-info__text">{core.keywords}</p>
-            </div>
-            <div className="cc-card__row cc-info__text">
-              {core.description.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </div>
-            <div className="cc-explainer__pair cc-card__facts">
-              <div>
-                <p className="cc-info__label">Dev State:</p>
-                <p className="cc-info__text">{core.state}</p>
-              </div>
-              <div>
-                <p className="cc-info__label">Public Release:</p>
-                <p className="cc-info__text">{core.release}</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      ) : null}
-      <div className="cc-explainer__list" inert={open}>
+    <div className="cc-frame cc-explainer">
+      <div className="cc-explainer__list">
         <CcosWordmark className="cc-explainer__mark" />
         <h2 className="cc-hidden" id="cc-products-title">
           The products
@@ -344,10 +317,7 @@ export function CcosExplainerSlide({
                 type="button"
                 className="cc-explainer__item"
                 aria-pressed={item.id === selected}
-                onClick={() => {
-                  onSelect(item.id);
-                  if (!wide) setOpen(true);
-                }}
+                onClick={() => onSelect(item.id)}
               >
                 {item.id === "ccos" ? (
                   <CcosHeroIcon className="cc-explainer__icon" />
@@ -362,7 +332,7 @@ export function CcosExplainerSlide({
         </ul>
       </div>
 
-      <div className="cc-explainer__detail" data-deck-scroll inert={open}>
+      <div className="cc-explainer__detail" data-deck-scroll>
         <div className="cc-info__swap cc-explainer__body" key={core.id}>
           <div className="cc-explainer__pair">
             <div>
@@ -407,6 +377,122 @@ export function CcosExplainerSlide({
               <p className="cc-info__text">{core.release}</p>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* R8 M4: a PENDING value reads as an en dash */
+const dash = (text: string) => (text === PENDING ? "–" : text);
+
+/* R8 M4: text on a core's colour bar. Light (the site's panel #F2F2F2) or ink
+   (#141414), whichever has the higher WCAG contrast against the bar. */
+const PANEL_L = 0.8879; // relative luminance of #F2F2F2
+const INK_L = 0.007; // relative luminance of #141414
+function barTone(hex: string): "light" | "ink" {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (PANEL_L + 0.05) / (L + 0.05) >= (L + 0.05) / (INK_L + 0.05) ? "light" : "ink";
+}
+
+/* R8 M4 (OPERATOR, Frame 704): the phone carousel. Same mechanics as Studio's
+   BuildScene: the index lives here (derived from the shared core), useRailSwipe
+   is the finger, CSS moves the track from --i / --drag, Left/Right on the
+   focused track, seven dots. */
+function CcosExplainerCards({
+  reduced,
+  selected,
+  onSelect,
+}: {
+  reduced: boolean;
+  selected: CcosCoreId;
+  onSelect: (id: CcosCoreId) => void;
+}) {
+  const count = CCOS_CORES.length;
+  const index = Math.max(
+    0,
+    CCOS_CORES.findIndex((c) => c.id === selected),
+  );
+  const go = (to: number) => onSelect(CCOS_CORES[Math.min(count - 1, Math.max(0, to))].id);
+  const swipe = useRailSwipe({ count, index, setIndex: go, reduced });
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const delta = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (!delta) return;
+    event.preventDefault();
+    go(index + delta);
+  };
+  return (
+    <div className="cc-frame cc-explainer cc-explainer--cards">
+      <CcosWordmark className="cc-explainer__mark" />
+      <h2 className="cc-explainer__title">Know more about each core</h2>
+      <div className="cc-excar" ref={swipe.ref} style={swipe.style}>
+        <div className="cc-excar__viewport">
+          <div
+            className="cc-excar__track"
+            role="group"
+            aria-roledescription="carousel"
+            aria-label="CC.OS cores"
+            tabIndex={0}
+            onKeyDown={onKeyDown}
+          >
+            {CCOS_CORES.map((core, i) => (
+              <article
+                key={core.id}
+                className="cc-fl"
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${core.name}, ${i + 1} of ${count}`}
+                data-tone={barTone(core.color)}
+                style={{ "--bar": core.color } as CSSProperties}
+              >
+                <div className="cc-fl__bar">
+                  {core.id === "ccos" ? (
+                    <CcosHeroIcon className="cc-fl__icon" />
+                  ) : (
+                    <CcosSystemIcon className="cc-fl__icon" gradientTo={core.color} />
+                  )}
+                  <h3 className="cc-fl__name">{core.name}</h3>
+                </div>
+                <div className="cc-fl__body" data-deck-scroll>
+                  <p className="cc-fl__label">Main Area</p>
+                  <p className="cc-fl__area">{dash(core.area)}</p>
+                  <div className="cc-fl__text">
+                    {core.description.map((line) => (
+                      <p key={line}>{dash(line)}</p>
+                    ))}
+                  </div>
+                  <p className="cc-fl__label">Actual Features</p>
+                  <ul className="cc-fl__list">
+                    {core.features.map((line) => (
+                      <li key={line}>{dash(line)}</li>
+                    ))}
+                  </ul>
+                  <p className="cc-fl__label">Roadmap</p>
+                  <ul className="cc-fl__list">
+                    {core.roadmap.map((line) => (
+                      <li key={line}>{dash(line)}</li>
+                    ))}
+                  </ul>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+        <div className="cc-excar__dots">
+          {CCOS_CORES.map((core, i) => (
+            <button
+              key={core.id}
+              type="button"
+              className="cc-excar__dot"
+              aria-label={`Show ${core.name}, ${i + 1} of ${count}`}
+              aria-current={index === i ? "true" : undefined}
+              onClick={() => go(i)}
+            />
+          ))}
         </div>
       </div>
     </div>

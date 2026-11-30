@@ -99,7 +99,7 @@ export interface BuildCardCopy {
   caption: string;
 }
 
-/* Build with WrkOps™ intro: the V2 originals' copy under the joined chip */
+/* Work approach (was Build with WrkOps™) intro: the V2 originals' copy under the joined chip */
 export const BUILD_INTRO = [
   "We build tools for the way we work.",
   "CC.OS is the developing software environment behind our studio. Its components address different parts of our operations, including work management, project intelligence, information, security and business coordination.",

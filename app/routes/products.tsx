@@ -4,7 +4,8 @@ import { ProductsCover } from "../components/products/ProductsCover";
 import { ProductsSoftwareCode } from "../components/products/ProductsSoftwareCode";
 import { ProductsRail } from "../components/products/ProductsRail";
 import { DEFAULT_LIT, randomLit } from "../components/products/LitCube";
-import { FloatingCube, tiltFloatingCube } from "../components/products/FloatingCube";
+import { FloatingObject, showFloatingObject, stepFloatingObject } from "../components/products/FloatingObject";
+import type { ObjectId } from "../components/products/objects";
 import { useMotionPolicy } from "../motion/reducedMotion";
 import { index, useCoverStage, useSceneReveal } from "../motion/studioMotion";
 import { useBoundaryNav, useNavIdle } from "../motion/routeNav";
@@ -50,19 +51,78 @@ export function meta() {
    screen's middle (a scroll check, written only on change).
    Every step tilts the cube and changes its lit faces half-way (A10, useStepScroll
    `onStep`); no kick on landing. Below 1024 the cover renders the cube instead
-   (ProductsCover). */
+   (ProductsCover).
+   R8 M7a (OPERATOR): on desktop the layer now draws FloatingObject (the object
+   engine's objects: floppy, CD, USB, DNA, M7b) instead of FloatingCube; phones keep the
+   cover's FloatingCube. */
 export default function Products() {
   const { reduced } = useMotionPolicy();
   const rootRef = useRef<HTMLDivElement>(null);
   const moduleRef = useRef<HTMLDivElement>(null);
   const cubeRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null); // R8 M7b: the `.pv-next` block, for the object map
   const desktop = useMedia(BREAKPOINTS.desktop, true);
   const [pattern, setPattern] = useState(DEFAULT_LIT);
   const reroll = useCallback(() => setPattern((current) => randomLit(current)), []);
+  /* R8 M6 (OPERATOR): the cube's pose follows the step, not the eased scroll.
+     poseAt(y) is the pose the page has at scrollY y (the same test as the
+     fallback scroll check below); a step sets it at its start, from its target,
+     over the step's own duration (--pose-ms on the layer). stepUntil pauses the
+     fallback while a step runs. */
+  const stepUntil = useRef(0);
+  const poseAt = useCallback((y: number) => {
+    const module = moduleRef.current;
+    if (!module) return null;
+    const top = module.getBoundingClientRect().top + window.scrollY;
+    return top - y <= 0.5 * window.innerHeight ? "side" : "centre";
+  }, []);
+  const setPose = useCallback(
+    (y: number, ms: number) => {
+      const layer = cubeRef.current;
+      const pose = poseAt(y);
+      if (!layer || !pose) return;
+      layer.style.setProperty("--pose-ms", `${ms}ms`);
+      if (layer.dataset.cube !== pose) layer.dataset.cube = pose;
+    },
+    [poseAt],
+  );
+  /* R8 M7b (OPERATOR): the object the page has at scrollY y. Software Code
+     onwards uses poseAt's test (the module's top in the screen's upper half):
+     the rail's top in the upper half too is the DNA, before that the USB. On the
+     cover, the second page (past the same threshold as useCoverStage in
+     motion/studioMotion.ts, duplicated here: dist = the cover's overscroll,
+     40% of it, or 25% of the viewport when the cover fits) is the CD, the first
+     the floppy. The rail and the footer stay the DNA. */
+  const objectAt = useCallback((y: number): ObjectId => {
+    const module = moduleRef.current;
+    const rail = railRef.current;
+    const root = rootRef.current;
+    if (!module || !rail || !root) return "floppy";
+    const half = 0.5 * window.innerHeight;
+    if (module.getBoundingClientRect().top + window.scrollY - y <= half) {
+      return rail.getBoundingClientRect().top + window.scrollY - y <= half ? "dna" : "usb";
+    }
+    const cover = root.querySelector<HTMLElement>(".pv-cover");
+    const dist = Math.max(0, (cover?.offsetHeight ?? 0) - window.innerHeight);
+    const threshold = dist > 0 ? dist * 0.4 : window.innerHeight * 0.25;
+    return y > threshold ? "cd" : "floppy";
+  }, []);
+  /* R8 M7b: the object as React state too: it is what FloatingObject renders at
+     rest under reduced motion and on the first paint (it does not touch d in
+     motion mode, see FloatingObject.tsx) */
+  const [objectId, setObjectId] = useState<ObjectId>("floppy");
   // A10: the cube tilts during the step and its faces change half-way
   const onStep = useCallback(
-    (direction: 1 | -1, durationMs: number) => tiltFloatingCube(direction, durationMs, reroll),
-    [reroll],
+    (direction: 1 | -1, durationMs: number, to: number) => {
+      stepUntil.current = performance.now() + durationMs;
+      setPose(to, durationMs);
+      /* R8 M7a (OPERATOR): the object engine's step: a full turn, the reroll half-way.
+         R8 M7b: and the morph to the object at the step's target. */
+      const target = objectAt(to);
+      setObjectId(target);
+      stepFloatingObject(direction, durationMs, reroll, target);
+    },
+    [objectAt, reroll, setPose],
   );
 
   useSceneReveal(rootRef, reduced);
@@ -76,29 +136,52 @@ export default function Products() {
      screen's upper half (desktop: the layer only exists there). R7 fix pass: a
      scroll check (one read per frame at most, a write only on change) instead
      of an IntersectionObserver, which missed a jump past the module in one
-     frame (End under reduced motion, a scrollbar drag, a scroll restore) */
+     frame (End under reduced motion, a scrollbar drag, a scroll restore).
+     R8 M6 (OPERATOR): now only the fallback for what bypasses a step (End /
+     Home, a scrollbar drag, a restore): it skips while a step runs and, when
+     it sets the pose, uses the default duration (--pose-ms removed). A timer
+     re-checks once the step ends, in case it was cut short. */
   useEffect(() => {
     const layer = cubeRef.current;
-    const module = moduleRef.current;
-    if (!layer || !module) return;
+    if (!layer) return;
     let frame = 0;
+    let timer = 0;
+    let first = true;
     const update = () => {
       frame = 0;
-      const pose = module.getBoundingClientRect().top <= 0.5 * window.innerHeight ? "side" : "centre";
-      if (layer.dataset.cube !== pose) layer.dataset.cube = pose;
+      if (performance.now() < stepUntil.current) return;
+      const pose = poseAt(window.scrollY);
+      if (pose && layer.dataset.cube !== pose) {
+        layer.style.removeProperty("--pose-ms");
+        layer.dataset.cube = pose;
+      }
+      /* R8 M7b (OPERATOR): the object too (a morph with no turn; a no-op when
+         it is already shown). The first check, on mount, snaps, so a reload
+         mid-page shows the right object at once. */
+      const object = objectAt(window.scrollY);
+      setObjectId(object);
+      showFloatingObject(object, first);
+      first = false;
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
+    const onScroll = () => {
+      schedule();
+      window.clearTimeout(timer);
+      const wait = stepUntil.current - performance.now();
+      if (wait > 0) timer = window.setTimeout(schedule, wait + 50);
+    };
     update();
-    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", schedule);
     };
-  }, [desktop]);
+  }, [desktop, poseAt, objectAt]);
 
   return (
     <div className="r11 r11--products page-snap" ref={rootRef}>
@@ -108,7 +191,8 @@ export default function Products() {
            cover cube did, so the reveal's transition never replaces the
            cube's own pose transition (translate, scale) */
         <div className="pv-cube-layer" ref={cubeRef} aria-hidden="true" data-spawn data-art="" style={index(4)}>
-          <FloatingCube className="pv-float" pattern={pattern} reduced={reduced} />
+          {/* R8 M7a (OPERATOR): the object engine (floppy, CD, USB, DNA) replaces the cube here (phones keep the cube, ProductsCover) */}
+          <FloatingObject className="pv-float" pattern={pattern} reduced={reduced} object={objectId} />
         </div>
       )}
       {/* N4 P-H A-14: the page body is the main landmark; the footer is its contentinfo. */}
@@ -123,7 +207,7 @@ export default function Products() {
         </div>
 
         <span className="pin-snap" aria-hidden="true" />
-        <div className="pv-next" data-module>
+        <div className="pv-next" data-module ref={railRef}>
           <section className="pv-products step" aria-labelledby="pv-products-title">
             <h2 className="pv-products__title" id="pv-products-title">
               Products

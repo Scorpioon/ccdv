@@ -1,4 +1,4 @@
-/* Build with WrkOps™ (R3 M05/M06, rebuilt in OPUS CORR01 OC01-05 from FB_R4_5.svg
+/* Work approach, formerly "Build with WrkOps™" (R8 M2; R3 M05/M06, rebuilt in OPUS CORR01 OC01-05 from FB_R4_5.svg
    y2164..2662 and STUDIO_resp3-1.svg y2636..3705).
 
    The joined gear/label chip (verbatim silhouette), the intro copy, and three
@@ -11,12 +11,15 @@
    (R3 S7: index in state, the track moved by css translate, swipe by
    useRailSwipe; the next card peeks at the edge; three dots; Left/Right on the
    focused track). The intro and the rail are two one-screen steps on phones
-   (`.step`, display: contents from 1024). The page never scrolls sideways. */
+   (`.step`, display: contents from 1024). The page never scrolls sideways.
+   R8 M1 (OPERATOR): on desktop the block is one screen tall and `.bu__frame`
+   is the centred 536u drawing; it holds the Build hairlines (BuildConnectors,
+   first child, behind the content). Below 1024 the frame is display: contents. */
 import { useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { BUILD_FRAMES, CARD_GEAR_PITCH, GearConveyor, ThreeCubes, WritingDiagram } from "./artworks";
 import { CtaChip } from "../CtaChip";
-import { BuildChip } from "./studioMarks";
+import { BuildChip, BuildConnectors } from "./studioMarks";
 import { BUILD_CARDS, BUILD_INTRO } from "../../data/studioApproach";
 import { index } from "../../motion/studioMotion";
 import { useRailSwipe } from "../../motion/useRailSwipe";
@@ -41,8 +44,10 @@ export function BuildScene({ reduced }: { reduced: boolean }) {
 
   return (
     <section className="bu" aria-labelledby="studio-build" data-scene>
+      <div className="bu__frame">
+      <BuildConnectors />
       <div className="bu__intro step step--phone" data-module>
-        <BuildChip id="studio-build" />
+        <BuildChip id="studio-build" reduced={reduced} />
         <div className="bu__copy" data-spawn style={index(1)}>
           {BUILD_INTRO.map((text) => (
             <p key={text}>{text}</p>
@@ -90,6 +95,7 @@ export function BuildScene({ reduced }: { reduced: boolean }) {
             />
           ))}
         </div>
+      </div>
       </div>
       </div>
     </section>

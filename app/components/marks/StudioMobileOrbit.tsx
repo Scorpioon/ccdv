@@ -148,6 +148,17 @@ export interface SphereMotion {
       starting 300 ms after the last release / key / kick. Idle wobble and any
       hover tilt the caller adds stay. Reduced motion: a release snaps to north. */
   home?: boolean;
+  /** R8 M3: radians of turn per dragged pixel (default DRAG_RAD_PER_PX, 0.011) */
+  dragRadPerPx?: number;
+  /** R8 M3: cap on the release spin, rad/s (default 8) */
+  maxSpin?: number;
+  /** R8 M3: when set, drag and keys are tracked as yaw / pitch angles instead of
+      a free matrix: pitch (tilt about screen x) is clamped to +/- tiltLimit
+      radians, yaw (spin about the figure's own vertical axis) is unlimited, and
+      the pose handed to `draw` is rotX(pitch) * rotY(yaw), so it can never roll
+      or flip over. Unset (every other caller): the free matrix, unchanged.
+      Not combined with `home` (the settle would desync the angles). */
+  tiltLimit?: number;
 }
 
 /* R4 T3: turn `m` back toward the identity by the fraction f (0..1) of its remaining
@@ -232,8 +243,20 @@ export function useSphereMotion(ref: RefObject<Element | null>, options: SphereM
     let interactAt = 0; // R4 T3: performance.now() of the last release / key / kick
 
     const draw = () => latest.current.draw(drag, reduced ? 0 : clock);
+    /* R8 M3: opt-in angle tracking (tiltLimit); otherwise the free matrix as ever */
+    const radPerPx = latest.current.dragRadPerPx ?? DRAG_RAD_PER_PX;
+    const maxSpin = latest.current.maxSpin ?? 8;
+    const tiltLimit = latest.current.tiltLimit;
+    let pitch = 0;
+    let yaw = 0;
     const turn = (rx: number, ry: number) => {
-      drag = mul(mul(rotX(rx), rotY(ry)), drag);
+      if (tiltLimit === undefined) {
+        drag = mul(mul(rotX(rx), rotY(ry)), drag);
+        return;
+      }
+      pitch = Math.min(tiltLimit, Math.max(-tiltLimit, pitch + rx));
+      yaw += ry;
+      drag = mul(rotX(pitch), rotY(yaw));
     };
     const tick = (now: number) => {
       const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
@@ -304,10 +327,10 @@ export function useSphereMotion(ref: RefObject<Element | null>, options: SphereM
       lx = e.clientX;
       ly = e.clientY;
       lt = e.timeStamp;
-      turn(-dy * DRAG_RAD_PER_PX, dx * DRAG_RAD_PER_PX);
+      turn(-dy * radPerPx, dx * radPerPx);
       spin = [
-        spin[0] * 0.6 + ((-dy * DRAG_RAD_PER_PX) / dt) * 0.4,
-        spin[1] * 0.6 + ((dx * DRAG_RAD_PER_PX) / dt) * 0.4,
+        spin[0] * 0.6 + ((-dy * radPerPx) / dt) * 0.4,
+        spin[1] * 0.6 + ((dx * radPerPx) / dt) * 0.4,
       ];
       if (!frame) draw();
     };
@@ -323,7 +346,7 @@ export function useSphereMotion(ref: RefObject<Element | null>, options: SphereM
       }
       const speed = Math.hypot(spin[0], spin[1]);
       if (reduced || e.timeStamp - lt > 80) spin = [0, 0];
-      else if (speed > 8) spin = [(spin[0] * 8) / speed, (spin[1] * 8) / speed];
+      else if (speed > maxSpin) spin = [(spin[0] * maxSpin) / speed, (spin[1] * maxSpin) / speed];
       interactAt = performance.now();
       if (reduced && latest.current.home) {
         drag = IDENT; // static at north

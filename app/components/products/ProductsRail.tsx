@@ -37,11 +37,18 @@ export function ProductsRail() {
      (focus and reading order: card, its panel, next card). The slots are
      display: contents, so the rail's grid places cards in column 1, one row
      each, and every panel in column 2 across all rows; the open card's row is
-     the only 1fr one, so it takes the panel's height. With every card closed a
-     trailing 1fr row takes the closing panel's height while it collapses, so
-     the bars keep their places */
+     the only 1fr one (the others 0fr), so it takes the panel's height. With
+     every card closed a trailing 1fr row takes the closing panel's height while
+     it collapses, so the bars keep their places.
+     R8 M6 (OPERATOR): the track list has a fixed length (one row per card plus
+     a trailing one) so the browser can animate it: a card row is
+     minmax(bar [+ 24 gap], 1fr | 0fr) and the trailing row minmax(0, 1fr | 0fr).
+     --pv-bar / --pv-row (global.css) hold the minimums; the gap is the cards'
+     top margin, not a row-gap. */
   const rows =
-    PRODUCTS.map((product) => (open === product.index ? "1fr" : "auto")).join(" ") + (open === null ? " 1fr" : "");
+    PRODUCTS.map(
+      (product, i) => `minmax(var(${i === 0 ? "--pv-bar" : "--pv-row"}), ${open === product.index ? "1fr" : "0fr"})`,
+    ).join(" ") + ` minmax(0, ${open === null ? "1fr" : "0fr"})`;
 
   return (
     <ul className="pv-rail" style={{ gridTemplateRows: rows }}>
