@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "project": "ccdv",
-  "sourceCommit": "bf780dfc2b9dff522644de674944a8c851126b18",
+  "sourceCommit": "757fe4821d56af10cd1cc19a91eaf50fb3260761",
   "sourceBranch": "main",
-  "sourceCommitTime": "2026-11-30T13:35:47+01:00",
-  "stagedAtUtc": "2026-11-30T12:35:51.8742726Z",
+  "sourceCommitTime": "2026-11-30T22:05:06+01:00",
+  "stagedAtUtc": "2026-11-30T21:05:11.1631732Z",
   "manifestAlgorithm": "sha256",
   "manifestFile": "release-manifest.sha256",
-  "manifestSha256": "9f9e86a98f2d35df702ca1187d303b77f9361bb57fd101cd43a0deab16fc9406",
-  "manifestFileCount": 41,
+  "manifestSha256": "1b361482190ecc09864a1f717b4e5434d00cb029f488fa6b25ad4a2bd0310b8c",
+  "manifestFileCount": 42,
   "hosting": "domain-root only (assets are root-absolute)",
   "spaFallback": "404.html is a byte copy of index.html"
 }
