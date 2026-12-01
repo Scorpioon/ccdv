@@ -32,7 +32,7 @@ import { easeOut } from "../../motion/tokens";
 import { indexGrids } from "../../data/servicesVoxels";
 import type { VoxelGrid } from "../../data/servicesVoxels";
 /* R4 S3, A1: three modes.
-     grid     (default; Home) the A11 / A12 behaviour above, unchanged;
+     grid     (default; was Home's until R10 M1, which draws RubikTrace) the A11 / A12 behaviour above, unchanged;
      pattern  a cube (hairline cubies, stickers at levels 0 / 0.5 / 1) showing
               the Service Index's category pattern (PATTERNS below). A new category applies
               its pattern at once; a new service in the same category plays 4
@@ -309,7 +309,6 @@ export function RubikCube({
   zone = ".sv-ix",
   mode = "grid",
   service = 0,
-  pace = 1,
 }: {
   /** grid mode: the selected service's face and the two others (top, right) */
   front?: VoxelGrid;
@@ -321,8 +320,6 @@ export function RubikCube({
   mode?: RubikMode;
   /** pattern mode: the service index 0..2 within the category; a change plays 4 random moves */
   service?: number;
-  /** R9 M1: a multiplier on every move's duration (Home runs the cube slower; default 1) */
-  pace?: number;
   reduced: boolean;
   className?: string;
   /** the pose at rest and the pointer's home (copied, never mutated) */
@@ -483,7 +480,7 @@ export function RubikCube({
       }
       let angle = 0;
       if (s.move) {
-        const t = Math.min(1, (clock - s.t0) / (s.move.dur * pace));
+        const t = Math.min(1, (clock - s.t0) / s.move.dur);
         angle = (Math.PI / 2) * ease(t);
         if (t >= 1) {
           finish(s.cubies, s.move);
@@ -595,6 +592,81 @@ export function RubikCube({
           />
         );
       })}
+    </svg>
+  );
+}
+
+/* R10 M1 (OPERATOR, image 13): the cube as a single trace — static, no engine.
+   The three faces turned to the reader (at `rest`) are drawn as one grid each:
+   the cube's own edges once (an edge shared by two visible faces is not
+   doubled), the 2 + 2 inner grid lines per face, and one inset outline per
+   sticker. No cubie bodies, so no doubled edges and no 0.06 gaps. No fills;
+   currentColor hairlines (data-illo). */
+const TRACE_HALF = 1.5; // the cube's half-size in cubie units (gapless)
+function traceD(view: Mat3): { grid: string; stickers: string } {
+  const pt = (p: V) => {
+    const q = apply(view, p);
+    return `${fmt(q[0] * SCALE)} ${fmt(-q[1] * SCALE)}`;
+  };
+  const shown = (n: V) => apply(view, n)[2] > 1e-6;
+  let grid = "";
+  /* the 12 cube edges: one along each axis k at each (±, ±) of the other two; drawn when either face it bounds is shown */
+  for (const k of [0, 1, 2] as const) {
+    const [i, j] = k === 0 ? [1, 2] : k === 1 ? [0, 2] : [0, 1];
+    for (const a of [-1, 1]) {
+      for (const b of [-1, 1]) {
+        const ni: V = [0, 0, 0];
+        const nj: V = [0, 0, 0];
+        ni[i] = a;
+        nj[j] = b;
+        if (!shown(ni) && !shown(nj)) continue;
+        const p: V = [0, 0, 0];
+        p[i] = a * TRACE_HALF;
+        p[j] = b * TRACE_HALF;
+        const q: V = [...p];
+        p[k] = -TRACE_HALF;
+        q[k] = TRACE_HALF;
+        grid += `M${pt(p)}L${pt(q)}`;
+      }
+    }
+  }
+  let stickers = "";
+  for (const n of DIRS) {
+    if (!shown(n)) continue;
+    const k = axisOf(n);
+    const u: V = k === 0 ? [0, 1, 0] : [1, 0, 0];
+    const w: V = k === 2 ? [0, 1, 0] : [0, 0, 1];
+    const at = (a: number, b: number): V => [
+      n[0] * TRACE_HALF + u[0] * a + w[0] * b,
+      n[1] * TRACE_HALF + u[1] * a + w[1] * b,
+      n[2] * TRACE_HALF + u[2] * a + w[2] * b,
+    ];
+    for (const t of [-0.5, 0.5]) {
+      grid += `M${pt(at(t, -TRACE_HALF))}L${pt(at(t, TRACE_HALF))}`;
+      grid += `M${pt(at(-TRACE_HALF, t))}L${pt(at(TRACE_HALF, t))}`;
+    }
+    for (const a of LAYERS) {
+      for (const b of LAYERS) {
+        stickers += `M${pt(at(a + INSET, b + INSET))}L${pt(at(a + INSET, b - INSET))}L${pt(at(a - INSET, b - INSET))}L${pt(at(a - INSET, b + INSET))}Z`;
+      }
+    }
+  }
+  return { grid, stickers };
+}
+
+export function RubikTrace({ className, rest = CUBE_REST }: { className?: string; rest?: { rx: number; ry: number } }) {
+  const { grid, stickers } = traceD(leanView(rest.rx, rest.ry));
+  return (
+    <svg
+      className={`rt${className ? " " + className : ""}`}
+      data-illo=""
+      viewBox="-270 -270 540 540"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path className="rt__grid" d={grid} fill="none" stroke="currentColor" strokeWidth={0.5} vectorEffect="non-scaling-stroke" />
+      <path className="rt__sticker" d={stickers} fill="none" stroke="currentColor" strokeWidth={0.5} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }

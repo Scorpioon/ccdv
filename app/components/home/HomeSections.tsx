@@ -2,15 +2,13 @@ import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useIsPresent } from "motion/react";
 import { Link } from "react-router";
-import { indexGrids } from "../../data/servicesVoxels";
 import type { TransitionTarget } from "../../motion/transitionCoordinator";
-import { useMotionPolicy } from "../../motion/reducedMotion";
 import { useTransitionLink } from "../GlobalShell";
 import { ContactMarkTile } from "../marks/ContactMarkTile";
 import { GearMark } from "../marks/GearMark";
 import { ProductsMarkTile } from "../marks/ProductsMarkTile";
 import { StudioWheelTile } from "../marks/StudioWheelTile";
-import { CUBE_REST, RubikCube } from "../services/RubikCube";
+import { RubikTrace } from "../services/RubikCube";
 
 /* N5 BH1 (OPERATOR): the five section cards, in the order Studio, Services,
    Work, Products, Contact (NAV-T3). Each card is one link. Art is the existing
@@ -20,26 +18,15 @@ import { CUBE_REST, RubikCube } from "../services/RubikCube";
    the open card only.
 
    Round 2: Services art is the Rubik cube at rest (not interactive, the card is
-   a link); Work art is the gear mark. */
+   a link; R10 M1: a static single trace); Work art is the gear mark. */
 type Slug = "studio" | "services" | "work" | "products" | "contact";
 type Art = (props: { className?: string }) => ReactNode;
 
-const HOME_GRIDS = indexGrids("strategy");
-
+/* R10 M1 (OPERATOR, image 13): the Services tile is the single-trace cube, in ink */
 function ServicesCubeTile({ className }: { className?: string }) {
-  const { reduced } = useMotionPolicy();
   return (
     <span className={className}>
-      <RubikCube
-        front={HOME_GRIDS[0]}
-        top={HOME_GRIDS[1]}
-        right={HOME_GRIDS[2]}
-        category={0}
-        reduced={reduced}
-        rest={CUBE_REST}
-        interactive={false}
-        pace={1.5}
-      />
+      <RubikTrace />
     </span>
   );
 }

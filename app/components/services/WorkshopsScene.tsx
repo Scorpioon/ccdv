@@ -56,6 +56,8 @@ export function WorkshopsScene({ reduced }: { reduced: boolean }) {
                 aria-pressed={selected === i}
                 onClick={() => setSelected(i)}
               >
+                {/* R10 M1 (images 15, 16): the shared list marker, filled when pressed */}
+                <span className="r1-list__dot" aria-hidden="true" />
                 {item.label}
               </button>
             ))}

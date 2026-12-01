@@ -185,17 +185,25 @@ h1, h2, p { margin: 0; font-weight: 600; }
    list row at every width, a true 6 x 6 square (hollow; filled when selected). The
    desktop .ap__slot-dot / .sv-ix__slot-dot squares retire in its favour. The row
    look itself (.r1-list .r1-list__row, sizing and colours) stays in the phone
-   block of the Services section: the desktop tab rows keep their own geometry. */
-.r1-list__row :is(.r1-list__dot, .ap__slot-dot, .sv-ix__slot-dot, .sv-ix__service-mark) {
-  flex: 0 0 6px;
+   block of the Services section: the desktop tab rows keep their own geometry.
+   R10 M1 (image 17): the side is --sq, 6px redefined at the fractional display
+   scales so it is a whole number of device px (6px at 125% is 7.5 device px, and
+   its edges rounded to 8 x 7 or 8 x 8 by position). The Workshops chips carry
+   the same marker (filled when pressed). */
+:root { --sq: 6px; }
+@media (resolution: 1.25dppx) { :root { --sq: 6.4px; } }
+@media (resolution: 1.75dppx) { :root { --sq: 6.857px; } }
+@media (resolution: 2.25dppx) { :root { --sq: 6.222px; } }
+:is(.r1-list__row, .sv-ws__chip) :is(.r1-list__dot, .ap__slot-dot, .sv-ix__slot-dot, .sv-ix__service-mark) {
+  flex: 0 0 var(--sq);
   box-sizing: border-box;
-  width: 6px;
-  height: 6px;
+  width: var(--sq);
+  height: var(--sq);
   aspect-ratio: 1;
   border: 1px solid currentColor;
   background: transparent;
 }
-.r1-list__row[aria-selected="true"] :is(.r1-list__dot, .ap__slot-dot, .sv-ix__slot-dot, .sv-ix__service-mark) {
+:is(.r1-list__row[aria-selected="true"], .sv-ws__chip[aria-pressed="true"]) :is(.r1-list__dot, .ap__slot-dot, .sv-ix__slot-dot, .sv-ix__service-mark) {
   background: currentColor;
   border-color: currentColor;
 }
@@ -2479,6 +2487,8 @@ main { display: block; outline: none; }
 .rc .rc__body { fill: none; stroke-opacity: 1; }
 .rc .rc__sticker { fill: var(--ccdv-red); stroke: none; }
 .rc--shuffle { cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
+/* R10 M1: RubikTrace, the static single-trace cube (currentColor hairlines, no fills) */
+.rt { display: block; width: 100%; height: 100%; overflow: visible; }
 /* A2 (OPERATOR): the cover's cube (shuffle, on the red grid) is ink: ink
    hairlines, ink stickers (fill-opacity levels unchanged) */
 .sv-cv__art .rc path { stroke: var(--ccdv-ink); }
@@ -2740,8 +2750,12 @@ main { display: block; outline: none; }
 .sv-ws__copy,
 .sv-ws__caption { margin: 0; }
 .sv-ws__chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(12 * var(--s)); }
-/* unselected: the red ground, a thin light outline, ink text; selected: light fill */
+/* unselected: the red ground, a thin light outline, ink text; selected: light fill.
+   R10 M1: the shared list marker (.r1-list__dot, top of this file) leads the label */
 .sv-ws__chip {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--s));
   box-sizing: border-box;
   min-height: max(30px, calc(30 * var(--s)));
   margin: 0;
@@ -2757,6 +2771,11 @@ main { display: block; outline: none; }
   cursor: pointer;
 }
 .sv-ws__chip[aria-pressed="true"] { background: var(--ccdv-panel); }
+/* R10 M1 (images 15, 16): the press fades its colours (linear is allowed for colour, §28.2) */
+@media (prefers-reduced-motion: no-preference) {
+  .sv-ws__chip { transition: background-color var(--dur-short) linear, color var(--dur-short) linear, border-color var(--dur-short) linear; }
+  .sv-ws__chip .r1-list__dot { transition: background-color var(--dur-short) linear, border-color var(--dur-short) linear; }
+}
 .sv-ws__chip:focus { outline: none; }
 .sv-ws__chip:focus-visible,
 .sv-ws__join:focus-visible { outline: 1px solid var(--ccdv-ink); outline-offset: 3px; }
@@ -3149,15 +3168,13 @@ svg[data-landed] .sv-ws__wires[data-active="true"] .sv-ws__wire {
   .r11--home .hs__tile { overflow: visible; padding: calc(16 * var(--u)); }
   .r11--home .hs__art svg { overflow: visible; }
   .r11--home .hs__tile--gear :is(path, circle) { fill: none; stroke: var(--ccdv-ink); stroke-width: 0.5px; vector-effect: non-scaling-stroke; } /* R9 M1 (R9-D1): was 1.25px */
-  /* R9 M1 (OPERATOR, images 174-176): the Home tiles are monochrome. The Services
-     cube is ink hairlines with ink stickers; the half-opacity tier is dropped (those
-     stickers go blank, so fewer are filled). The Services page cube stays red. The
-     Products hex's middle ring is the neutral light grey instead of green. */
-  .r11--home .hs__art .rc path { stroke: var(--ccdv-ink); }
-  .r11--home .hs__art .rc .rc__sticker { fill: var(--ccdv-ink); }
-  .r11--home .hs__art .rc .rc__sticker[fill-opacity="0.50"] { fill-opacity: 0; }
-  .r11--home .hs__art .pmt__mid { fill: var(--ccdv-light); }
-  .r11--home .hs__art .pmt__inner { stroke: var(--ccdv-panel); }
+  /* R9 M1 (OPERATOR, images 174-176): the Home tiles are monochrome. R10 M1
+     (images 13, 14): the Services cube is the single-trace RubikTrace in ink (the
+     Services page cube stays red); the Products hex is ink hairlines only, as the
+     gear tile: no fill on the middle ring, every stroke ink 0.5px. */
+  .r11--home .hs__art .rt { color: var(--ccdv-ink); }
+  .r11--home .hs__art .pmt__mid { fill: none; }
+  .r11--home .hs__card--products .hs__art path { stroke: var(--ccdv-ink); stroke-width: 0.5px; vector-effect: non-scaling-stroke; }
   @media (prefers-reduced-motion: no-preference) {
     /* R9 M1 (OPERATOR, image 173): the Home card opens and closes about 1.5x slower, on ease-out */
     .r11--home .hs__body { transition: height calc(var(--dur-short) * 1.5) var(--ease-out); }
