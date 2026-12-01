@@ -39,14 +39,30 @@ export const LIT_TONES = [
    inner right mid green (the brief's reference state) */
 export const DEFAULT_LIT: LitPattern = { faces: [1, 0, 2], tones: [4, 1, 0] };
 
+/* R9 M4 (OPERATOR, images 187 / 188): the unlit faces of the desktop object
+   keep a faint fill instead of none (FloatingObject) */
+export const LIT_FLOOR = 0.08;
+
+/* R9 M4 (OPERATOR): a rolled pattern always shows a translucent cap and a
+   stronger wall: it lights at least one cap (face 0) and at least one wall
+   (face 1 / 2), a cap layer takes a translucent tone (alpha <= 0.35) and a
+   wall layer a stronger one (alpha >= 0.5), all three distinct. With the
+   strong tones being two, at most two layers are walls, which the cap
+   requirement already guarantees. */
+const CAP_TONES = LIT_TONES.flatMap((tone, i) => (tone.alpha <= 0.35 ? [i] : []));
+const WALL_TONES = LIT_TONES.flatMap((tone, i) => (tone.alpha >= 0.5 ? [i] : []));
+
 const pick = <T,>(items: readonly T[]) => items[Math.floor(Math.random() * items.length)];
+const take = (pool: number[]) => pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
 
 export function randomLit(previous?: LitPattern): LitPattern {
   for (;;) {
     const faces = [pick([0, 1, 2] as const), pick([0, 1, 2] as const), pick([0, 1, 2] as const)] as LitPattern["faces"];
     if (previous && faces.every((face, i) => face === previous.faces[i])) continue;
-    const pool = LIT_TONES.map((_, i) => i);
-    const tones = [0, 0, 0].map(() => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]) as LitPattern["tones"];
+    if (faces.every((face) => face === 0) || faces.every((face) => face !== 0)) continue;
+    const caps = [...CAP_TONES];
+    const walls = [...WALL_TONES];
+    const tones = faces.map((face) => (face === 0 ? take(caps) : take(walls))) as LitPattern["tones"];
     return { faces, tones };
   }
 }

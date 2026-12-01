@@ -33,7 +33,12 @@ export const N = 64;
 export const MARKS = 6;
 export const P = 32;
 
-export type Layer = { top: Vec3[]; bottom: Vec3[] };
+/* R9 M4 (OPERATOR, images 187 / 188): a layer may carry a `hole`, a second ring
+   pair (N points, the same winding) cut out of its cap fills (even-odd) and
+   outlined on the visible cap. The hole's inner wall is not drawn (the cap
+   fills are translucent, so the wall would only add noise). */
+export type Ring = { top: Vec3[]; bottom: Vec3[] };
+export type Layer = Ring & { hole?: Ring };
 export type Mark = Vec3[];
 export type ObjectShape = { layers: [Layer, Layer, Layer]; marks: Mark[] };
 
@@ -148,12 +153,20 @@ export function arcMark(r: number, y: number, startAngle: number, sweep: number,
   return out;
 }
 
-/* the ring as a slab from y0 up to y1 */
-export function slab(ring2D: Pt[], y0: number, y1: number): Layer {
-  return {
+/* the ring as a slab from y0 up to y1; `hole2D` (R9 M4) is an optional hole ring
+   through the slab, N points */
+export function slab(ring2D: Pt[], y0: number, y1: number, hole2D?: Pt[]): Layer {
+  const layer: Layer = {
     top: ring2D.map(([x, z]): Vec3 => [x, y1, z]),
     bottom: ring2D.map(([x, z]): Vec3 => [x, y0, z]),
   };
+  if (hole2D) {
+    layer.hole = {
+      top: hole2D.map(([x, z]): Vec3 => [x, y1, z]),
+      bottom: hole2D.map(([x, z]): Vec3 => [x, y0, z]),
+    };
+  }
+  return layer;
 }
 
 /* an open polyline resampled to p points; the vertices land on fixed indices
@@ -184,13 +197,14 @@ export const unusedMark = (at: Vec3 = [0, 0, 0], p = P): Mark => Array.from({ le
 /* uniform scale about the origin */
 export function scaleShape(shape: ObjectShape, k: number): ObjectShape {
   const sc = (pts: Vec3[]) => pts.map(([x, y, z]): Vec3 => [x * k, y * k, z * k]);
+  const layer = (l: Layer): Layer => {
+    const out: Layer = { top: sc(l.top), bottom: sc(l.bottom) };
+    if (l.hole) out.hole = { top: sc(l.hole.top), bottom: sc(l.hole.bottom) };
+    return out;
+  };
   const [a, b, c] = shape.layers;
   return {
-    layers: [
-      { top: sc(a.top), bottom: sc(a.bottom) },
-      { top: sc(b.top), bottom: sc(b.bottom) },
-      { top: sc(c.top), bottom: sc(c.bottom) },
-    ],
+    layers: [layer(a), layer(b), layer(c)],
     marks: shape.marks.map(sc),
   };
 }
@@ -199,7 +213,27 @@ export function scaleShape(shape: ObjectShape, k: number): ObjectShape {
 export function lerpShape(a: ObjectShape, b: ObjectShape, t: number): ObjectShape {
   const mix = (p: Vec3[], q: Vec3[]) =>
     p.map(([x, y, z], i): Vec3 => [x + (q[i][0] - x) * t, y + (q[i][1] - y) * t, z + (q[i][2] - z) * t]);
-  const layer = (i: number): Layer => ({ top: mix(a.layers[i].top, b.layers[i].top), bottom: mix(a.layers[i].bottom, b.layers[i].bottom) });
+  /* a hole one side lacks is the other's, collapsed to its centre (zero area:
+     it grows out of or shrinks into a point) */
+  const collapsed = (r: Ring): Ring => {
+    const at = (pts: Vec3[]) => {
+      const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+      const cz = pts.reduce((s, p) => s + p[2], 0) / pts.length;
+      return pts.map(([, y]): Vec3 => [cx, y, cz]);
+    };
+    return { top: at(r.top), bottom: at(r.bottom) };
+  };
+  const layer = (i: number): Layer => {
+    const la = a.layers[i];
+    const lb = b.layers[i];
+    const out: Layer = { top: mix(la.top, lb.top), bottom: mix(la.bottom, lb.bottom) };
+    if (la.hole || lb.hole) {
+      const ha = la.hole ?? collapsed(lb.hole as Ring);
+      const hb = lb.hole ?? collapsed(la.hole as Ring);
+      out.hole = { top: mix(ha.top, hb.top), bottom: mix(ha.bottom, hb.bottom) };
+    }
+    return out;
+  };
   return { layers: [layer(0), layer(1), layer(2)], marks: a.marks.map((mk, i) => mix(mk, b.marks[i])) };
 }
 
@@ -246,9 +280,12 @@ export function drawShape(m: Mat3, shape: ObjectShape): string[] {
       if (nx < 0) left += quad;
       else right += quad;
     }
-    fills.push(poly(m, near, true), left, right);
+    /* R9 M4: the hole rides in the cap's path (even-odd cuts it out) and in the
+       outline */
+    const hole = layer.hole ? poly(m, capUp ? layer.hole.top : layer.hole.bottom, true) : "";
+    fills.push(poly(m, near, true) + hole, left, right);
 
-    let d = poly(m, near, true);
+    let d = poly(m, near, true) + hole;
     for (let i = 0; i < N; i++) {
       if (facing[i] !== facing[(i + N - 1) % N]) d += poly(m, [layer.top[i], layer.bottom[i]], false);
     }

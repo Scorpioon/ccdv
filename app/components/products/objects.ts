@@ -12,7 +12,9 @@
 /* R8 M7b (OPERATOR): three more objects of the same budget (3 layers of N-point
    rings, 6 marks of P points), so any two morph point by point: a CD, a USB
    stick and a DNA helix, each in design units and the same FIT. Every ring's
-   index 0 sits at the floppy's corner (-x, -z) or, for circles, at -135 deg. */
+   index 0 sits at the floppy's corner (-x, -z) or, for circles, at -135 deg.
+   R9 M4 (OPERATOR): every object is scaled by FIT except the USB, which has its
+   own USB_FIT; the CD's layers carry a centre hole (slab's optional hole ring). */
 import { arcMark, circle, markLine, P, rect, ring, scaleShape, slab, unusedMark, type Corner, type ObjectShape, type Pt } from "./objectEngine";
 
 const FIT = 0.9;
@@ -77,12 +79,12 @@ const TAU = Math.PI * 2;
 
 /* R8 M7b (OPERATOR): the CD, lying flat and centred (design units, y up) */
 const CD_R = 96; // the disc's radius
-const CD_Y = 2; // half the disc's 4 thickness (y -2..2)
-const CD_HUB_R = 34; // the clear hub ring's radius, y 2..3.5
-const CD_HUB_TOP = 3.5;
-const CD_STACK_R = 20; // the stacking ring's radius, y 2..5
-const CD_STACK_TOP = 5;
-const CD_HOLE_R = 8; // the centre hole, a closed circle at y 5
+const CD_Y = 3; // half the disc's 6 thickness (y -3..3; R9 M4: was 4, so the walls read)
+const CD_HUB_R = 34; // the clear hub ring's radius, y 3..4.5
+const CD_HUB_TOP = CD_Y + 1.5;
+const CD_STACK_R = 20; // the stacking ring's radius, y 3..6
+const CD_STACK_TOP = CD_Y + 3;
+const CD_HOLE_R = 8; // the centre hole: cut through every layer (R9 M4) and a closed circle at y 6
 const CD_TRACK_R = 70; // the data track, a closed circle on the disc top
 const CD_SHINE_R = [55, 82]; // the two shine arcs' radii, on the disc top
 const CD_SHINE_SWEEP = (40 * Math.PI) / 180; // each about 40 deg
@@ -93,9 +95,9 @@ const CD_SHINE_MID = Math.PI;
 export const CD: ObjectShape = scaleShape(
   {
     layers: [
-      slab(circle(CD_R), -CD_Y, CD_Y),
-      slab(circle(CD_HUB_R), CD_Y, CD_HUB_TOP),
-      slab(circle(CD_STACK_R), CD_Y, CD_STACK_TOP),
+      slab(circle(CD_R), -CD_Y, CD_Y, circle(CD_HOLE_R)),
+      slab(circle(CD_HUB_R), CD_Y, CD_HUB_TOP, circle(CD_HOLE_R)),
+      slab(circle(CD_STACK_R), CD_Y, CD_STACK_TOP, circle(CD_HOLE_R)),
     ],
     marks: [
       /* 0: the centre hole, closed */
@@ -145,6 +147,14 @@ const rectMark = (x0: number, x1: number, z0: number, z1: number, y: number) =>
     [x0, y, z0],
   ]);
 
+/* R9 M4 (OPERATOR, image 189): the USB's own fit. At ISO an object's screen
+   half-width is (|x| + |z|) / sqrt 2 at its far corner: the floppy's is
+   (94 + 90) / sqrt 2 = 130 (FIT 0.9 puts it at about 117, the viewBox's +-120
+   less a margin), the USB's is (110 + 35) / sqrt 2 = 102.5. Scaling by the
+   ratio gives the USB the floppy's margin (APPROXIMATION: the plug end reaches
+   only 94.8 on the right, so it sits slightly left of centre by design) */
+const USB_FIT = FIT * ((X + Z) / (-USB_BODY_X0 + USB_BODY_Z));
+
 export const USB: ObjectShape = scaleShape(
   {
     layers: [
@@ -168,7 +178,7 @@ export const USB: ObjectShape = scaleShape(
       unusedMark(),
     ],
   },
-  FIT,
+  USB_FIT,
 );
 
 /* R8 M7b (OPERATOR): the DNA helix, standing on the Y axis and centred. Two

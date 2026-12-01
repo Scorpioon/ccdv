@@ -1822,50 +1822,10 @@ main { display: block; outline: none; }
 .bc__gear { position: absolute; color: var(--ccdv-panel); --chip-ground: var(--ccdv-ink); }
 .bc__text { position: absolute; color: var(--ccdv-panel); line-height: 1; white-space: nowrap; }
 .bc__tm { position: relative; top: -0.5em; margin-left: 0.04em; font-size: 0.5em; line-height: 0; }
-/* R8 M2 (OPERATOR): the "Work approach" badge (BuildChip, `.bc--approach`; the
-   Services JoinedChip is not touched). Rest state = the crisp silhouette path,
-   the gear still, the full label (no JS / reduced motion / motion off: nothing
-   below applies, the goo group is display: none, no filter at rest).
-   Motion on, `.bu[data-seen="true"]` (useSceneReveal sets and clears it, so the
-   sequence replays): 0 the tab (rounded square) scales .6 -> 1 + fades (250ms);
-   250 the gear fades in (200ms); 450 the gear turns one turn (600ms, soft
-   ease-out); 900 the pill blobs out of the square's lower-right corner (500ms,
-   slight overshoot) while tab + pill are two separate shapes fused by the goo
-   filter (blur + alpha threshold); 1400 a 150ms crossfade to the exact crisp
-   path, then the goo group is hidden (visibility) so nothing blurred rests;
-   ~1400 the label types (useRetype in BuildChip). The h2 has no data-spawn, so
-   the generic reveal transition cannot override these. Unseen = hidden, snap
-   back (the module is off screen). */
-.bc--approach .bc__goo { display: none; }
-.bc--approach .bc__shape { overflow: visible; }
-.r11--studio[data-motion="on"] .bu .bc--approach .bc__goo { display: inline; }
-.r11--studio[data-motion="on"] .bu .bc--approach .bc__goo-tab,
-.r11--studio[data-motion="on"] .bu .bc--approach .bc__goo-pill { opacity: 0; transform-box: fill-box; }
-.r11--studio[data-motion="on"] .bu .bc--approach .bc__goo-tab { transform-origin: 50% 50%; }
-.r11--studio[data-motion="on"] .bu .bc--approach .bc__goo-pill { transform-origin: 0% 0%; }
-.r11--studio[data-motion="on"] .bu .bc--approach .bc__crisp,
-.r11--studio[data-motion="on"] .bu .bc--approach .bc__gear,
-.r11--studio[data-motion="on"] .bu .bc--approach .bc__text { opacity: 0; }
-.r11--studio[data-motion="on"] .bu .bc--approach[data-armed="true"] .bc__text { opacity: 1; }
-.r11--studio[data-motion="on"] .bu[data-seen="true"] .bc--approach .bc__goo-tab { animation: bc-tab-in 250ms var(--ease-out) both; }
-.r11--studio[data-motion="on"] .bu[data-seen="true"] .bc--approach .bc__goo-pill { animation: bc-pill-blob 500ms var(--ease-out) 900ms both; }
-.r11--studio[data-motion="on"] .bu[data-seen="true"] .bc--approach .bc__goo { animation: bc-goo-out 150ms linear 1400ms both; }
-.r11--studio[data-motion="on"] .bu[data-seen="true"] .bc--approach .bc__crisp { animation: bc-crisp-in 150ms linear 1400ms both; }
-.r11--studio[data-motion="on"] .bu[data-seen="true"] .bc--approach .bc__gear {
-  animation:
-    bc-gear-in 200ms var(--ease-out) 250ms both,
-    bc-gear-spin 600ms var(--ease-out) 450ms both;
-}
-@keyframes bc-tab-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
-@keyframes bc-gear-in { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
-@keyframes bc-gear-spin { from { rotate: 0deg; } to { rotate: 360deg; } }
-@keyframes bc-pill-blob {
-  0% { opacity: 1; transform: scale(0.04, 0.3); }
-  65% { opacity: 1; transform: scale(1.05, 1.07); }
-  100% { opacity: 1; transform: scale(1, 1); }
-}
-@keyframes bc-goo-out { from { opacity: 1; visibility: visible; } to { opacity: 0; visibility: hidden; } }
-@keyframes bc-crisp-in { from { opacity: 0; } to { opacity: 1; } }
+/* R9 M3 (OPERATOR R9-D2): the "Work approach\\" badge is the plain ink `.chip`
+   (the Whatis chip), first in `.bu__copy`; the goo / blob badge animation is
+   gone. The `.bc` rules above stay for the Services JoinedChip. */
+.bu__chip { display: flex; width: max-content; margin-bottom: calc(19.2 * var(--s)); }
 .bu__copy p { margin: 0; }
 .bu__copy p + p { margin-top: calc(22 * var(--s)); }
 .bu__copy { font-size: calc(17.6 * var(--s)); line-height: calc(22 * var(--s)); }
@@ -1913,9 +1873,14 @@ main { display: block; outline: none; }
   .bc__shape--m { display: none; }
   .bc__gear { left: calc(8.59 * var(--u)); top: calc(8.59 * var(--u)); width: calc(34.5 * var(--u)); height: calc(34.5 * var(--u)); }
   .bc__text { left: calc(65.5 * var(--u)); top: calc(61.66 * var(--u)); font-size: calc(21.82 * var(--u)); }   /* baseline 81 */
-  .bc.bc--approach { width: calc(231.444 * var(--u)); }   /* R8 M2: 317.066u - 85.622u, see BuildChip */
-  .bu__copy { position: absolute; left: calc(48 * var(--u)); top: calc(190.2 * var(--u)); width: calc(344 * var(--u)); }
-  .bu__cards-wrap { position: absolute; left: calc(442 * var(--u)); top: calc(48 * var(--u)); }
+  /* R9 M3 (OPERATOR R9-D6): the copy column (chip, copy, CTA) and the cards share
+     one vertical centre line (268u) and the 48u outer margins: the column is
+     the frame's full height, 344u wide at x 48, its content centred; the cards
+     (450u tall) sit at 442..1392, 43u from the top. BuildConnectors (studioMarks)
+     draws its lines on these numbers. */
+  .bu__copy { position: absolute; left: calc(48 * var(--u)); top: 0; width: calc(344 * var(--u)); height: 100%; display: flex; flex-direction: column; justify-content: center; }
+  .bu__copy > .cta-chip { align-self: flex-start; }
+  .bu__cards-wrap { position: absolute; left: calc(442 * var(--u)); top: calc(43 * var(--u)); }
 }
 
 @media (width < 1024px) {
@@ -1925,8 +1890,7 @@ main { display: block; outline: none; }
   .bc__shape--d { display: none; }
   .bc__gear { left: calc(8.19 * var(--k)); top: calc(7.97 * var(--k)); width: calc(32 * var(--k)); height: calc(32 * var(--k)); }
   .bc__text { left: calc(70.3 * var(--k)); top: calc(58.8 * var(--k)); font-size: calc(17.46 * var(--k)); }      /* baseline 74.3 */
-  .bc.bc--approach { width: calc(225.487 * var(--k)); }   /* R8 M2: 294k - 68.513k, see BuildChip */
-  .bu__copy { margin-top: calc(43.2 * var(--k)); }
+  .bu__chip { margin-bottom: calc(20.9 * var(--k)); }
   /* R3 S7: a controlled rail. The wrap is the viewport: it bleeds to both screen
      edges (the section padding is cancelled) and clips; the track is a flex row
      moved by `translate` from --i (the card, state) and --drag (the finger,
@@ -2171,7 +2135,7 @@ main { display: block; outline: none; }
   .r11--studio :is(.cv__frame, .ap, .studio-lilac) {
     --gx: clamp(0px, calc((100cqw - 1440 * var(--u)) / 2), calc(120 * var(--u)));
   }
-  .r11--studio :is(.cv__whois-col, .cv__sq--d, .ap__bars, .ap__art, .bu .bc, .bu__copy, .cs__globe-wrap) {
+  .r11--studio :is(.cv__whois-col, .cv__sq--d, .ap__bars, .ap__art, .bu__copy, .cs__globe-wrap) {
     translate: calc(-1 * var(--gx)) 0;
   }
   .r11--studio :is(.cv__sq--c, .cv__sq--e, .cv__orbit, .ap__panel, .bu__cards-wrap, .cs__copy, .cs__card, .cs__cta, .cs__sq) {
@@ -3427,7 +3391,7 @@ button.pv-card { cursor: pointer; }
   border: max(0.5px, calc(0.533 * var(--pv))) solid var(--ccdv-green);   /* phone card outline (desktop skin) */
   background: rgb(0 0 0 / 0.35);                       /* P1b (OPERATOR; CORR 20 -> 35 %) */
 }
-.pv-panel__index { line-height: 1; white-space: nowrap; }
+.pv-panel__index { line-height: 1; vertical-align: top; white-space: nowrap; } /* R9 M4: superscript at the top of the title line */
 .pv-panel__art { position: absolute; }
 /* LS / iDS: the sources' dark art box */
 .pv-panel:not(.pv-panel--ccos) .pv-panel__art { overflow: hidden; background: var(--ccdv-ink); }
@@ -3666,6 +3630,11 @@ button.pv-card { cursor: pointer; }
   .pv-cover__sq--d { left: calc(51.2 * var(--pv)); top: calc(1130.67 * var(--pv)); }
   .pv-cover__sq--e { left: calc(1474.13 * var(--pv)); top: calc(1130.67 * var(--pv)); }
   .r11--products .pv-products { position: relative; z-index: 1; }
+  /* R9 M4 (OPERATOR, image 186): the masthead is translucent, no blur, so the
+     object shows through it. Ink text on the worst backdrop (the ink ground,
+     #141414): 0.72 * 242 + 0.28 * 20 = 180, so the card reads about #B4B4B4,
+     ~8.9:1 against the #141414 text (>= 4.5:1; lighter backdrops only raise it) */
+  .r11--products .cmh { background: rgb(242 242 242 / 0.72); }
 
   /* B1 (t_20261126_ccdvn6polish): the one persistent cube. The layer is the
      route's first child (products.tsx): sticky to the top of the screen and a
@@ -3820,35 +3789,62 @@ button.pv-card { cursor: pointer; }
      panel's blur only showed once the drop's fade ended. Here the drop never
      fades (visibility only, delayed on close); the panel itself slides out of
      the cards on its left: a wipe from its left edge, a 40px slide and its own
-     opacity. The row opens at full height at once (the wipe is the reveal) and
-     collapses only after the wipe on close. */
+     opacity.
+     R9 M4 (OPERATOR, image 190): one panel shows at a time. Every drop keeps
+     the full height while any panel is open (ProductsRail sets data-idle on the
+     rail only when all are closed), so switching never changes the height and
+     open and close share one transition; the drops collapse only when idle (after
+     the fade, as before). The outgoing panel fades out over --dur-micro with no
+     movement, and the incoming one wipes in after it. */
   .pv-drop {
     grid-column: 2;
     grid-row: 1 / -1;
     align-self: start;
     min-width: 0;
     opacity: 1;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows var(--dur-medium) var(--sm-ease),
+      visibility 0s linear var(--dur-micro);
+  }
+  .pv-rail[data-idle] .pv-drop {
+    grid-template-rows: 0fr;
     transition:
       grid-template-rows var(--dur-medium) var(--sm-ease) var(--dur-medium),
       visibility 0s linear var(--dur-medium);
   }
-  .pv-drop[data-open="true"] { opacity: 1; transition: grid-template-rows 0s, visibility 0s; }
+  .pv-drop[data-open="true"] {
+    opacity: 1;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows var(--dur-medium) var(--sm-ease), visibility 0s;
+  }
   .pv-drop .pv-panel {
     translate: -40px 0;
     opacity: 0;
     clip-path: inset(0 100% 0 0 round 0 calc(12.09 * var(--pv)) 0 0);
     transition:
-      translate var(--dur-medium) var(--sm-ease),
-      opacity var(--dur-medium) var(--sm-ease),
-      clip-path var(--dur-medium) var(--sm-ease);
+      opacity var(--dur-micro) var(--ease-in),
+      translate 0s linear var(--dur-micro),
+      clip-path 0s linear var(--dur-micro);
   }
   .pv-drop[data-open="true"] .pv-panel {
     translate: 0 0;
     opacity: 1;
     clip-path: inset(0 0 0 0 round 0 calc(12.09 * var(--pv)) 0 0);
+    transition:
+      translate var(--dur-medium) var(--sm-ease) var(--dur-micro),
+      opacity var(--dur-medium) var(--sm-ease) var(--dur-micro),
+      clip-path var(--dur-medium) var(--sm-ease) var(--dur-micro);
+  }
+  /* R9 M4: no frosted blur while a row or panel animates (ProductsRail sets
+     data-animating for the length of the change); it returns at rest */
+  .r11--products .pv-rail[data-animating] :is(.pv-panel, .pv-card) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
   @media (prefers-reduced-motion: reduce) {
     .pv-rail,
+    .pv-rail[data-idle] .pv-drop,
     .pv-drop,
     .pv-drop[data-open="true"],
     .pv-drop .pv-panel,
@@ -4306,6 +4302,8 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
   transition: opacity 0.2s var(--sm-ease);
 }
 .cc-map__button:hover::before { opacity: 0.08; }
+/* R9 M5: an unselected core shows a focus affordance too (the selected one is drawn already) */
+.cc-map__button:not([aria-pressed="true"]):focus-visible::before { opacity: 0.16; }
 .cc-map__button[aria-pressed="true"] { cursor: default; }
 .cc-map__button[aria-pressed="true"]::before { opacity: 0; }
 /* P2 CORR03 (phones, image 32): the other branches go, the two left blink */
@@ -4417,6 +4415,28 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
     align-items: center;
   }
   .cc-info { padding-right: calc(32 * var(--pv)); }
+  /* R9 M5: the map, its detail and the seven core dots read as one unit: the dots
+     row sits under both columns and the two rows are centred together */
+  .cc-map-slide { align-content: center; row-gap: calc(28 * var(--pv)); }
+  .cc-map-dots { grid-column: 1 / -1; grid-row: 2; justify-self: center; display: flex; gap: calc(8 * var(--pv)); }
+  .cc-map-dot { position: relative; width: calc(24 * var(--pv)); height: calc(24 * var(--pv)); padding: 0; border: 0; background: none; cursor: pointer; }
+  .cc-map-dot::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    box-sizing: border-box;
+    width: calc(9 * var(--pv));
+    height: calc(9 * var(--pv));
+    border: 1px solid rgb(217 217 217 / 0.4);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: background-color 0.2s var(--sm-ease), border-color 0.2s var(--sm-ease);
+  }
+  .cc-map-dot:hover::before,
+  .cc-map-dot:focus-visible::before { border-color: #F2F2F2; background-color: rgb(242 242 242 / 0.2); }
+  .cc-map-dot[aria-current="true"]::before { border-color: #D9D9D9; background-color: #D9D9D9; }
+  .cc-map-dot:focus-visible { outline: 1px solid var(--ccdv-panel); outline-offset: 2px; }
   .cc-info__label { margin-bottom: calc(10 * var(--pv)); font-size: max(10px, calc(12.8 * var(--pv))); }
   .cc-info__row + .cc-info__row { margin-top: calc(36 * var(--pv)); }
   .cc-info__row--lead { padding-top: calc(32 * var(--pv)); }

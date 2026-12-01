@@ -1,10 +1,10 @@
 /* Work approach, formerly "Build with WrkOps™" (R8 M2; R3 M05/M06, rebuilt in OPUS CORR01 OC01-05 from FB_R4_5.svg
    y2164..2662 and STUDIO_resp3-1.svg y2636..3705).
 
-   The joined gear/label chip (verbatim silhouette), the intro copy, and three
-   identical black cards 284.67 x 450 (rx 16.44): the figure fills the card and
-   a compact light caption capsule 260.67 x 66 (rx 10) sits 12 inside its lower
-   edge. No card titles, no light lower half (E06/E07/E08). Figures: three
+   The ink "Work approach\\" chip (a plain `Chip`, R9 M3; it sits first in the
+   intro copy block), the intro copy, and three identical black cards
+   284.67 x 450 (rx 16.44): the figure fills the card and a compact light
+   caption capsule 260.67 x 66 (rx 10) sits 12 inside its lower edge. No card titles, no light lower half (E06/E07/E08). Figures: three
    cubes, the five-column info panel, the gear conveyor, each in its card
    window (artworks.tsx BUILD_FRAMES).
    Desktop: a row at the original's x (CSS). Phones: a controlled carousel
@@ -14,12 +14,14 @@
    (`.step`, display: contents from 1024). The page never scrolls sideways.
    R8 M1 (OPERATOR): on desktop the block is one screen tall and `.bu__frame`
    is the centred 536u drawing; it holds the Build hairlines (BuildConnectors,
-   first child, behind the content). Below 1024 the frame is display: contents. */
+   first child, behind the content). Below 1024 the frame is display: contents.
+   R9 M3 (OPERATOR): the copy column (chip, copy, CTA) and the three cards share
+   one vertical centre line and equal 48u outer margins in that frame. */
 import { useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { BUILD_FRAMES, CARD_GEAR_PITCH, GearConveyor, ThreeCubes, WritingDiagram } from "./artworks";
 import { CtaChip } from "../CtaChip";
-import { BuildChip, BuildConnectors } from "./studioMarks";
+import { BuildConnectors, Chip } from "./studioMarks";
 import { BUILD_CARDS, BUILD_INTRO } from "../../data/studioApproach";
 import { index } from "../../motion/studioMotion";
 import { useRailSwipe } from "../../motion/useRailSwipe";
@@ -47,12 +49,14 @@ export function BuildScene({ reduced }: { reduced: boolean }) {
       <div className="bu__frame">
       <BuildConnectors />
       <div className="bu__intro step step--phone" data-module>
-        <BuildChip id="studio-build" reduced={reduced} />
         <div className="bu__copy" data-spawn style={index(1)}>
+          <Chip tone="ink" as="h2" id="studio-build" className="bu__chip">
+            {"Work approach\\\\"}
+          </Chip>
           {BUILD_INTRO.map((text) => (
             <p key={text}>{text}</p>
           ))}
-          <CtaChip to="/services" label="See our services" spawn />
+          <CtaChip to="/services" label="See our services" arrow={"↗"} spawn />
         </div>
       </div>
 

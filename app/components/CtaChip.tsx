@@ -7,19 +7,22 @@ import { useTransitionLink } from "./GlobalShell";
    a trailing arrow). It goes through the transition coordinator, like every
    in-app link, so a plain click rises into the next page and a modified click
    stays native. `.cta-chip` shares its rules with the older `.cs__cta`
-   (global.css); `className` lets a scene keep its own placement class. */
+   (global.css); `className` lets a scene keep its own placement class. `arrow`
+   (R9 M3) swaps the trailing glyph (default "→"; Studio Build passes "↗"). */
 export function CtaChip({
   to,
   label,
   className,
   spawn,
   style,
+  arrow = "→",
 }: {
   to: TransitionTarget;
   label: string;
   className?: string;
   spawn?: boolean;
   style?: CSSProperties;
+  arrow?: string;
 }) {
   const link = useTransitionLink();
   return (
@@ -30,7 +33,7 @@ export function CtaChip({
       style={style}
     >
       <span>{label}</span>
-      <span aria-hidden="true">{"→"}</span>
+      <span aria-hidden="true">{arrow}</span>
     </Link>
   );
 }

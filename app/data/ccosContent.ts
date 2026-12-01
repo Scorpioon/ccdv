@@ -206,7 +206,8 @@ export const CCOS_CORES: CcosCore[] = [
   },
 ];
 
-export const CCOS_DEFAULT_CORE: CcosCoreId = "ccos";
+/* R9 M5: the core selected on load (the map walk, slide 6 and the phone carousel start here) */
+export const CCOS_DEFAULT_CORE: CcosCoreId = "wrkops";
 
 export function getCcosCore(id: CcosCoreId): CcosCore {
   return CCOS_CORES.find((core) => core.id === id) ?? CCOS_CORES[0];

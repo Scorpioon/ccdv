@@ -18,7 +18,7 @@ import { useRailSwipe } from "../../motion/useRailSwipe";
 /* The CC.OS slides (P2, PRODUCTS/CCOS.svg). P2 CORR02 (OPERATOR): ground
    #141414, every fill #171717 with a soft radius (global.css); no grid; the
    content stays put while the strip slides. Slides 3 and 6 share one selected
-   core; CC.OS itself is selected on load. P2 CORR03: slides 4 and 5 carry
+   core; WRKOPS is selected on load (CCOS_DEFAULT_CORE). P2 CORR03: slides 4 and 5 carry
    the operator's new voxel animations (CcosVoxelArt); slides 3 and 6 open a
    card on phones instead of scrolling under the diagram / the chips. */
 
@@ -241,6 +241,22 @@ export function CcosMapSlide({
           </div>
         </dl>
       </div>
+      {/* R9 M5 (desktop only): seven subtle dots under the map and detail, one per core;
+          the filled one is the core shown above, and a dot selects it through `pick` */}
+      {wide ? (
+        <div className="cc-map-dots" role="group" aria-label="Choose a core">
+          {CCOS_CORES.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="cc-map-dot"
+              aria-label={`Show ${item.name}`}
+              aria-current={item.id === core.id ? "true" : undefined}
+              onClick={() => pick(item.id)}
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { CCOS_CORES, type CcosCoreId } from "../../data/ccosContent";
    0.52 as HexCube's; CCOS's inner ring 0.665 to hold its label) on the
    source centres, joined to CCOS by 0.5 lines.
 
-   OPERATOR: every core starts as a diagram; the selected one (CCOS on load)
+   OPERATOR: every core starts as a diagram; the selected one (WRKOPS on load)
    is drawn as the source's solid cube — light outer hexagon, ink middle ring,
    a white-to-core-colour face and the Y — and the panel beside the map shows
    it. The others are the source's thin triple outline with their label. Both

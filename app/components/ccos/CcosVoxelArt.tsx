@@ -1,6 +1,11 @@
 import { useId, useRef } from "react";
 import { useVisibleLoop } from "../studio/artworks";
 import { CCOS_CORES, type CcosCoreId } from "../../data/ccosContent";
+import { MOTION } from "../../motion/tokens";
+
+/* R9 M5: a figure whose slide leaves keeps its last frame for the deck move
+   (CcosDeck's MOVE_MS = MOTION.deck), then rests */
+const HOLD_MS = MOTION.deck;
 
 /* P2 CORR03 (OPERATOR): the two CC.OS statement animations, in the site's
    voxel language (the /services and /products isometric cube: CUBE_HEX's
@@ -16,8 +21,10 @@ import { CCOS_CORES, type CcosCoreId } from "../../data/ccosContent";
               each on its own phase, so cores come and go around the centre.
 
    One loop per figure (useVisibleLoop): it runs only while the figure is on
-   screen and `active` (its slide is the current one), and starts from the
-   beginning on each arrival. The step writes transform / opacity straight to
+   screen and `active` (its slide is the current one). Leaving holds the last
+   frame for HOLD_MS, then rests; an arrival after that starts from the
+   beginning with a fade-in, and one inside the hold carries on from the held
+   frame. The step writes transform / opacity straight to
    the pool React rendered once. Reduced motion: the closed block, and the
    centre with every core docked and lit. Decorative (aria-hidden). */
 
@@ -156,6 +163,7 @@ export function CcosVaultArt({ active, reduced, className }: VoxelArtProps) {
       place(inside.current, px, 2, pz, pz < N ? alpha : 0);
     },
     rest,
+    HOLD_MS,
   );
 
   return (
@@ -240,6 +248,7 @@ export function CcosModularArt({ active, reduced, className }: VoxelArtProps) {
     active && !reduced,
     (clock) => DOCKS.forEach((_, i) => pose(i, ...dockAt(clock - i * DOCK_STEP))),
     () => DOCKS.forEach((_, i) => pose(i, 0, 1, 1)),
+    HOLD_MS,
   );
 
   const dock = (i: number) => {

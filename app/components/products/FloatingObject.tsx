@@ -18,11 +18,18 @@
    (the JSX d comes from the object the component mounted with, which never
    changes), so a re-render from the `object` prop can never touch d mid-motion;
    the driver owns d from then on. Under reduced motion there is no driver, and
-   the JSX d is REST_BY_ID[object], so React alone swaps the objects. */
+   the JSX d is REST_BY_ID[object], so React alone swaps the objects.
+   R9 M4 (OPERATOR): an always-on idle float for every object (like the DNA's):
+   a bob, two incommensurate tilts and a very slow yaw drift, added to the pose
+   of the turn and the morph. It runs while the object is mounted and visible
+   (IntersectionObserver); under reduced motion there is no driver, so none. The
+   loop therefore no longer stops on landing while idle is on: it keeps drawing
+   the rest shape under the idle term (with idle off it lands on the exact rest
+   and stops, as before). */
 import { useEffect, useId, useRef, useState } from "react";
-import { mul, rotX, rotY, type Mat3 } from "../marks/StudioMobileOrbit";
+import { mul, rotX, rotY, rotZ, type Mat3 } from "../marks/StudioMobileOrbit";
 import { index } from "../../motion/studioMotion";
-import { LIT_TONES, type LitPattern } from "./LitCube";
+import { LIT_FLOOR, LIT_TONES, type LitPattern } from "./LitCube";
 import { drawShape, ISO, lerpShape, type ObjectShape } from "./objectEngine";
 import { OBJECTS, type ObjectId } from "./objects";
 
@@ -44,7 +51,20 @@ const TUMBLE = 0.18;
    duration (global.css). */
 const TURN_EASE = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 
-type Obj = { draw: (d: string[]) => void };
+/* R9 M4 (OPERATOR): the idle float. The bob is in viewBox units (the viewBox is
+   240 wide) on a 6 s period; the two tilts (about the screen's horizontal and
+   its depth axis) are 3 deg on 7.3 s and 9.1 s, which never line up; the yaw
+   drift (about the object's vertical, on top of the turn) is 5 deg on 31 s. */
+const IDLE_BOB = 4;
+const IDLE_BOB_MS = 6000;
+const IDLE_TILT = (3 * Math.PI) / 180;
+const IDLE_TILT_X_MS = 7300;
+const IDLE_TILT_Z_MS = 9100;
+const IDLE_YAW = (5 * Math.PI) / 180;
+const IDLE_YAW_MS = 31000;
+const wave = (now: number, ms: number) => Math.sin((TAU * now) / ms);
+
+type Obj = { draw: (d: string[]) => void; bob: (y: number) => void };
 /* the one mounted object (null when none is mounted) */
 let instance: Obj | null = null;
 let frame = 0;
@@ -78,6 +98,11 @@ let morphOn = false;
 let mStart = 0;
 let mDur = 0;
 let turnOn = false;
+/* R9 M4: the idle float runs (an object is mounted, visible, motion allowed) */
+let idleOn = false;
+/* R9 M4 review: when the idle last switched on (ms); its waves run from here, so
+   each starts at 0 and the first idle frame continues the rest pose (no pop) */
+let idleT0 = 0;
 /* R8 M7b (OPERATOR): the morph of showFloatingObject (no step), ms */
 const MORPH_MS = 900;
 
@@ -109,8 +134,16 @@ function settle(target: ObjectId) {
    vertical axis first (a > 0 carries the front towards the screen's right, the
    same sense as FloatingCube's spin, which is a right-handed rotation about +y,
    so direction +1 turns it the same way), ISO is the rest view, and rotX(t)
-   premultiplied tumbles about the screen's horizontal. */
-const pose = (a: number, t: number): Mat3 => mul(rotX(t), mul(ISO, rotY(a)));
+   premultiplied tumbles about the screen's horizontal. R9 M4: `r` is the idle
+   roll about the screen's depth axis, premultiplied last. */
+const pose = (a: number, t: number, r = 0): Mat3 => mul(rotZ(r), mul(rotX(t), mul(ISO, rotY(a))));
+
+/* R9 M4: idle on or off (visibility); turning it on starts the loop */
+function setIdle(on: boolean) {
+  if (on && !idleOn) idleT0 = performance.now();
+  idleOn = on;
+  if (on && instance && !frame) frame = requestAnimationFrame(tick);
+}
 
 function runMidway() {
   window.clearTimeout(timer);
@@ -132,10 +165,11 @@ function tick(now: number) {
     morphOn = false;
     morph = 1;
   } else morph = TURN_EASE(q);
-  if (!turnOn && !morphOn) {
+  if (!turnOn && !morphOn && !idleOn) {
     /* landed: exactly the rest of the shown object, and the loop stops */
     current = OBJECTS[shown];
     instance?.draw(REST_BY_ID[shown]);
+    instance?.bob(0);
     frame = 0;
     return;
   }
@@ -146,7 +180,15 @@ function tick(now: number) {
     tumbleNow = tumbleFrom * (1 - TURN_EASE(p)) - dir * TUMBLE * Math.sin(Math.PI * p);
   }
   current = shapeNow();
-  instance?.draw(drawShape(pose(angle, tumbleNow), current));
+  /* R9 M4: the idle term rides on top of the turn and the morph (the turn's own
+     angle and tumble stay what they were, so a step still starts and lands
+     continuous) */
+  const it = Math.max(0, now - idleT0);
+  const yaw = idleOn ? IDLE_YAW * wave(it, IDLE_YAW_MS) : 0;
+  const tiltX = idleOn ? IDLE_TILT * wave(it, IDLE_TILT_X_MS) : 0;
+  const roll = idleOn ? IDLE_TILT * wave(it, IDLE_TILT_Z_MS) : 0;
+  instance?.draw(drawShape(pose(angle + yaw, tumbleNow + tiltX, roll), current));
+  instance?.bob(idleOn ? IDLE_BOB * wave(it, IDLE_BOB_MS) : 0);
   frame = requestAnimationFrame(tick);
 }
 
@@ -222,6 +264,7 @@ export function FloatingObject({
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const gradientId = `pv-float-g-${uid}`;
   const svgRef = useRef<SVGSVGElement>(null);
+  const bodyRef = useRef<SVGGElement>(null);
   const paths = useRef<(SVGPathElement | null)[]>([]);
   const ref = (k: number) => (node: SVGPathElement | null) => {
     paths.current[k] = node;
@@ -234,6 +277,12 @@ export function FloatingObject({
 
     const self: Obj = {
       draw: (d) => paths.current.forEach((p, k) => p?.setAttribute("d", d[k])),
+      bob: (y) => {
+        const body = bodyRef.current;
+        if (!body) return;
+        if (y) body.setAttribute("transform", `translate(0 ${Math.round(y * 100) / 100})`);
+        else body.removeAttribute("transform");
+      },
     };
     instance = self;
     /* R8 M7b: start from the object the page says (the prop), drawn at rest */
@@ -244,10 +293,21 @@ export function FloatingObject({
     morph = 1;
     self.draw(REST_BY_ID[shown]);
 
+    /* R9 M4: the idle float runs while the svg is on screen (without an
+       IntersectionObserver it just runs) */
+    let observer: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver === "function") {
+      observer = new IntersectionObserver((entries) => setIdle(entries[entries.length - 1].isIntersecting));
+      observer.observe(node);
+    } else setIdle(true);
+
     return () => {
+      observer?.disconnect();
       if (instance === self) instance = null;
       self.draw(REST_BY_ID[shown]);
+      self.bob(0);
       if (!instance) {
+        idleOn = false;
         cancelAnimationFrame(frame);
         window.clearTimeout(timer);
         frame = 0;
@@ -280,7 +340,7 @@ export function FloatingObject({
           <stop offset="1" stopColor="#F2F2F2" />
         </linearGradient>
       </defs>
-      <g className="pv-float__body">
+      <g className="pv-float__body" ref={bodyRef}>
         <g className="pv-lit">
           {LIT.map(({ layer, face, k }) => {
             const tone = LIT_TONES[pattern.tones[layer]];
@@ -292,7 +352,7 @@ export function FloatingObject({
                 fillRule="evenodd"
                 style={{
                   fill: tone.fill,
-                  fillOpacity: pattern.faces[layer] === face ? tone.alpha : 0,
+                  fillOpacity: pattern.faces[layer] === face ? tone.alpha : LIT_FLOOR,
                   ...index(layer),
                 }}
               />

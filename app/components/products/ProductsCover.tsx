@@ -52,7 +52,8 @@ export function ProductsCover({ pattern, reduced }: { pattern: LitPattern; reduc
         <div className="pv-cover__whois-col">
         <div className="pv-cover__whois" data-spawn style={index(3)}>
           <Chip tone="ink" as="p" className="pv-chip pv-cover__chip">
-            {"Whois\\\\"}
+            {/* R9 M4 (R9-D5): the chip reads .exe\\ (was Whois\\) */}
+            {".exe\\\\"}
           </Chip>
           {/* N4 P-M: the text is staged over the cover's two pages; the first
               paragraph is on the first, the rest arrive with the second

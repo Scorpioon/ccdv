@@ -34,24 +34,33 @@ const smooth = (value: number) => {
    (time spent off screen never counts, so leaving and returning never jumps)
    and writes attributes straight to the DOM; it is called once with 0 on mount
    so a figure's first painted state is its start state. `rest()` puts the
-   verbatim drawing back (cleanup, or motion switched off). */
+   verbatim drawing back (cleanup, or motion switched off).
+   R9 M5 `hold` (ms; 0 = as before): when the figure is switched off, its last
+   frame stays for `hold` ms and only then rests. An arrival inside that window
+   carries on from the held clock; a later arrival starts from the beginning and
+   fades in. */
 export function useVisibleLoop(
   ref: RefObject<Element | null>,
   enabled: boolean,
   step: (clock: number) => void,
   rest: () => void,
+  hold = 0,
 ) {
   const latest = useRef({ step, rest });
   latest.current = { step, rest };
+  /* R9 M5: the clock and the pending rest, kept across a switch-off (see `hold`) */
+  const parked = useRef({ clock: 0, timer: 0 });
   useEffect(() => {
     const node = ref.current;
+    window.clearTimeout(parked.current.timer);
     if (!node || !enabled) return;
     let frame = 0;
-    let clock = 0;
+    let clock = hold > 0 ? parked.current.clock : 0;
     let last = 0;
     const tick = (now: number) => {
       clock += Math.min(0.1, Math.max(0, (now - last) / 1000));
       last = now;
+      parked.current.clock = clock;
       latest.current.step(clock);
       frame = requestAnimationFrame(tick);
     };
@@ -64,7 +73,10 @@ export function useVisibleLoop(
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
     };
-    latest.current.step(0);
+    /* R9 M5: a fresh start after a rest fades in, so it does not show an empty frame */
+    if (hold > 0 && clock === 0 && typeof node.animate === "function")
+      node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: "cubic-bezier(0.22, 0.61, 0.36, 1)" });
+    latest.current.step(clock);
     /* FLOW-T1: on screen AND not under a curtain (routeNav data-covered) */
     let visible = false;
     const sync = () => (visible && !node.closest("[data-covered]") ? start() : stop());
@@ -85,9 +97,16 @@ export function useVisibleLoop(
       observer?.disconnect();
       offCover();
       stop();
-      latest.current.rest();
+      if (hold > 0) {
+        parked.current.timer = window.setTimeout(() => {
+          parked.current.clock = 0;
+          latest.current.rest();
+        }, hold);
+      } else latest.current.rest();
     };
   }, [ref, enabled]);
+  /* R9 M5: an unmount drops a pending rest (declared after the loop, so its cleanup runs last) */
+  useEffect(() => () => window.clearTimeout(parked.current.timer), []);
 }
 
 /* the eight-tooth gear outline and its lilac core, drawn by the conveyor */
@@ -120,41 +139,102 @@ export const BUILD_FRAMES = {
    neighbours just outside the card (half card 132.92 + half gear 63.83). */
 export const CARD_GEAR_PITCH = 200;
 
-/* --- CC.OS solar system (R8 M3 (OPERATOR), replaces the R3 CORR01 globe) -------
-   Same artboard as FB_R4_5.svg (circle (475.5, 3417.5) r454.807, y2962..3873):
-   the filled lilac cube with its Y (verbatim) is the sun at the centre; the
-   outer circle, the two rods and the single great ring are gone. Six dashed
-   ellipses (the old ring's stroke) are orbits of radius 0.40..1.00 r, each with
-   its own tilt normal spread around the old ring's normal so they cross; one ink
-   moon rides each, inner orbits faster, with incommensurate periods. The system
-   turns as one body: pose = drag (useSphereMotion) * the old slow 48 s
-   precession about the vertical. Each orbit is split by depth (orbitHalves):
-   far halves are drawn before the cube, near halves after; a moon is drawn
-   behind or in front of the cube by the sign of its depth and scaled 0.85..1.15
-   by it. Drag is half as fast, spin capped at 3 rad/s and the tilt clamped to
-   35 deg (tiltLimit) so it stays calm and never flips; arrows still turn it.
-   Attributes are written straight to the DOM (no React state). Reduced motion:
-   moons at their start phases, no idle, still turnable by drag/keys. No labels,
-   ink only: decorative. */
+/* --- CC.OS solar system (R8 M3 (OPERATOR), replaces the R3 CORR01 globe;
+   R9 M3 reworks the objects) ----------------------------------------------------
+   Same artboard as FB_R4_5.svg (circle (475.5, 3417.5) r454.807, y2962..3873).
+   The sun is a stroke-only CC.OS mark (hexagon outline, a core hexagon, the cube
+   edges / Y; no fills) at the centre. Six dotted ellipses (dasharray "0 6", round
+   cap, 0.5px) are orbits of radius 0.30..0.92 r, each with its own tilt normal
+   spread around the old ring's normal so they separate and cross; one moon rides
+   each, inner orbits faster, with incommensurate periods. A moon is a tiny
+   CC.OS core (hexagon + Y, about 26u). A global sphere (a circle at r and a
+   faint equator ellipse) contains the system. The system turns as one body: pose
+   = drag (useSphereMotion) * the old slow 48 s precession about the vertical.
+   Each orbit is split by depth (orbitHalves): far halves are drawn before the
+   sun, near halves after; a moon is drawn behind or in front of the sun by the
+   sign of its depth and scaled 0.85..1.15 by it. Every object, the sun included,
+   also turns and tilts on its own (own-plane spin, 40..90 s a turn, plus a sine
+   tilt of 6..10 deg on two incommensurate periods). Drag is half as fast, spin
+   capped at 3 rad/s and the tilt clamped to 35 deg (tiltLimit) so it stays calm
+   and never flips; arrows still turn it. Attributes are written straight to the
+   DOM (no React state). Reduced motion: objects at their start phases, no idle,
+   still turnable by drag/keys. No labels, ink only: decorative. */
 const CG = { cx: 475.5, cy: 3417.5, r: 454.807 };
 /* the old ring's normal (major axis -15 deg, minor/major 0.236; z toward the
    viewer is +, as in the engine); each orbit tilts it about its own axis */
 const CG_RING_N0: Vec3 = [0.2519, 0.9402, -0.229];
 const CG_RING_PERIOD = 48; // seconds per full precession
 const CG_SAMPLES = 120;
-const CG_CUBE = "M476.587 3205.42L661.332 3312.08V3525.41L476.587 3632.07L291.842 3525.41V3312.08L476.587 3205.42Z";
-const CG_MOON_R = 12;
+const CG_MOON_R = 13; // circumradius of a moon glyph: about 26u tall
+const CG_SUN_R = CG.r * 0.24; // the sun glyph, inside the innermost orbit (0.30)
 const CG_DRAG = { dragRadPerPx: 0.0055, maxSpin: 3, tiltLimit: (35 * Math.PI) / 180 } as const;
-/* radius (x r), tilt of the old normal (axis, degrees), seconds per lap, start phase */
-const CG_ORBITS: { radius: number; axis: Vec3; deg: number; period: number; phase: number }[] = [
-  { radius: 0.4, axis: [1, 0, 0], deg: 18, period: 22, phase: 0.3 },
-  { radius: 0.52, axis: [0, 1, 0], deg: -24, period: 29, phase: 2.1 },
-  { radius: 0.64, axis: [0, 0, 1], deg: 28, period: 37, phase: 3.9 },
-  { radius: 0.76, axis: [1, 1, 0], deg: -14, period: 46, phase: 5.2 },
-  { radius: 0.88, axis: [0, 1, 1], deg: 22, period: 57, phase: 1.2 },
-  // 0.96, not 1: a near moon (r up to 13.8) on the outer orbit stays inside the viewBox
-  { radius: 0.96, axis: [1, 0, 1], deg: -28, period: 71, phase: 4.6 },
+/* radius (x r), tilt of the old normal (axis, degrees), seconds per lap, start
+   phase; then the object's own motion: spin (seconds a turn, the sign is the
+   direction), tilt amplitude (degrees), tilt period (s) and tilt phase */
+type CgOrbit = {
+  radius: number;
+  axis: Vec3;
+  deg: number;
+  period: number;
+  phase: number;
+  spin: number;
+  tilt: number;
+  tiltT: number;
+  tiltPhase: number;
+};
+// 0.92 at most: a near moon (circumradius up to 15) stays inside the sphere at r
+const CG_ORBITS: CgOrbit[] = [
+  { radius: 0.3, axis: [1, 0, 0], deg: 26, period: 20, phase: 0.3, spin: 52, tilt: 8, tiltT: 13, tiltPhase: 0.4 },
+  { radius: 0.43, axis: [0, 1, 0], deg: -38, period: 27, phase: 2.1, spin: -64, tilt: 10, tiltT: 17, tiltPhase: 1.9 },
+  { radius: 0.56, axis: [0, 0, 1], deg: 44, period: 35, phase: 3.9, spin: 78, tilt: 6, tiltT: 11, tiltPhase: 3.1 },
+  { radius: 0.68, axis: [1, 1, 0], deg: -24, period: 44, phase: 5.2, spin: -45, tilt: 9, tiltT: 15, tiltPhase: 4.4 },
+  { radius: 0.8, axis: [0, 1, 1], deg: 36, period: 55, phase: 1.2, spin: 88, tilt: 7, tiltT: 19, tiltPhase: 0.9 },
+  { radius: 0.92, axis: [1, 0, 1], deg: -46, period: 69, phase: 4.6, spin: -70, tilt: 10, tiltT: 14, tiltPhase: 2.6 },
 ];
+/* the sun's own motion: spin 80 s a turn, an 8 deg tilt */
+const CG_SUN = { spin: 80, tilt: 8, tiltT: 16, tiltPhase: 1.3 } as const;
+/* the equator of the containing sphere: a plane through x and a vector tipped
+   18 deg toward the viewer's depth, so it reads as an ellipse (ratio sin 18) */
+const CG_EQ_U: Vec3 = [1, 0, 0];
+const CG_EQ_V: Vec3 = [0, Math.sin((18 * Math.PI) / 180), Math.cos((18 * Math.PI) / 180)];
+
+/* a CC.OS core glyph (hexagon, the Y of its cube edges, optionally the inner
+   core hexagon), pointy-top, circumradius 1 */
+const GLYPH_V: readonly (readonly [number, number])[] = [0, 1, 2, 3, 4, 5].map((k) => {
+  const a = ((-90 + 60 * k) * Math.PI) / 180;
+  return [Math.cos(a), Math.sin(a)] as const;
+});
+/* the glyph at (cx, cy), `size` its circumradius, turned `spin` rad in its own
+   plane and tipped by `ax` / `ay` rad (orthographic) */
+function glyphPath(cx: number, cy: number, size: number, spin: number, ax: number, ay: number, core: boolean) {
+  const cs = Math.cos(spin);
+  const sn = Math.sin(spin);
+  const ca = Math.cos(ax);
+  const sa = Math.sin(ax);
+  const cb = Math.cos(ay);
+  const sb = Math.sin(ay);
+  const pt = (x: number, y: number, k = 1) => {
+    const rx = (x * cs - y * sn) * k;
+    const ry = (x * sn + y * cs) * k;
+    const px = rx * cb + ry * sa * sb;
+    const py = ry * ca;
+    return `${(cx + size * px).toFixed(2)} ${(cy + size * py).toFixed(2)}`;
+  };
+  const [v0, v1, v2, v3, v4, v5] = GLYPH_V;
+  let d = `M${pt(...v0)}L${pt(...v1)}L${pt(...v2)}L${pt(...v3)}L${pt(...v4)}L${pt(...v5)}Z`;
+  d += `M${pt(...v5)}L${pt(0, 0)}L${pt(...v1)}M${pt(0, 0)}L${pt(...v3)}`;
+  if (core) d += `M${pt(...v0, 0.5)}L${pt(...v1, 0.5)}L${pt(...v2, 0.5)}L${pt(...v3, 0.5)}L${pt(...v4, 0.5)}L${pt(...v5, 0.5)}Z`;
+  return d;
+}
+/* an object's own pose at `clock`: spin angle and the two sine tilts */
+function selfMotion(m: { spin: number; tilt: number; tiltT: number; tiltPhase: number }, clock: number) {
+  const amp = (m.tilt * Math.PI) / 180;
+  return {
+    spin: (Math.sign(m.spin) * clock * Math.PI * 2) / Math.abs(m.spin),
+    ax: amp * Math.sin((clock * Math.PI * 2) / m.tiltT + m.tiltPhase),
+    ay: amp * Math.sin((clock * Math.PI * 2) / (m.tiltT * 1.37) + m.tiltPhase * 1.7),
+  };
+}
 
 /* Rodrigues: the old ring normal turned by `deg` about `axis` */
 function tiltNormal(axis: Vec3, deg: number): Vec3 {
@@ -223,17 +303,37 @@ function systemAt(pose: Mat3, clock: number) {
       y: CG.cy + rr * (u[1] * c + v[1] * s),
       near: z >= 0,
       r: CG_MOON_R * (1 + 0.15 * z),
+      own: selfMotion(o, clock),
     };
   });
+}
+
+/* a moon: the small core glyph at its place, scaled by depth, on its own pose */
+function moonD(o: { x: number; y: number; r: number; own: { spin: number; ax: number; ay: number } }) {
+  return glyphPath(o.x, o.y, o.r, o.own.spin, o.own.ax, o.own.ay, false);
+}
+
+/* the sun (clock) and the sphere's equator (pose) */
+function sunAt(clock: number) {
+  const own = selfMotion(CG_SUN, clock);
+  return glyphPath(CG.cx, CG.cy, CG_SUN_R, own.spin, own.ax, own.ay, true);
+}
+function equatorAt(pose: Mat3) {
+  const parts = orbitHalves(apply(pose, CG_EQ_U), apply(pose, CG_EQ_V), 1);
+  return parts.back + parts.front;
 }
 
 export function CcosGyro({ reduced }: { reduced: boolean }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const backRefs = useRef<(SVGPathElement | null)[]>([]);
   const frontRefs = useRef<(SVGPathElement | null)[]>([]);
-  const moonBackRefs = useRef<(SVGCircleElement | null)[]>([]);
-  const moonFrontRefs = useRef<(SVGCircleElement | null)[]>([]);
+  const moonBackRefs = useRef<(SVGPathElement | null)[]>([]);
+  const moonFrontRefs = useRef<(SVGPathElement | null)[]>([]);
+  const sunRef = useRef<SVGPathElement>(null);
+  const equatorRef = useRef<SVGPathElement>(null);
   const write = (pose: Mat3, clock: number) => {
+    sunRef.current?.setAttribute("d", sunAt(clock));
+    equatorRef.current?.setAttribute("d", equatorAt(pose));
     systemAt(pose, clock).forEach((o, i) => {
       backRefs.current[i]?.setAttribute("d", o.back);
       frontRefs.current[i]?.setAttribute("d", o.front);
@@ -242,9 +342,7 @@ export function CcosGyro({ reduced }: { reduced: boolean }) {
       const off = (o.near ? moonBackRefs : moonFrontRefs).current[i];
       off?.setAttribute("visibility", "hidden");
       if (!on) return;
-      on.setAttribute("cx", o.x.toFixed(2));
-      on.setAttribute("cy", o.y.toFixed(2));
-      on.setAttribute("r", o.r.toFixed(2));
+      on.setAttribute("d", moonD(o));
       on.setAttribute("visibility", "visible");
     });
   };
@@ -259,7 +357,9 @@ export function CcosGyro({ reduced }: { reduced: boolean }) {
 
   const rest = systemAt(IDENT, 0);
   const ink = { stroke: INK } as const;
-  const ring = { ...ink, strokeLinecap: "round", strokeDasharray: "8 9" } as const;
+  /* R9 M3: fine dots (a zero-length dash with a round cap), 0.5px from data-illo */
+  const ring = { ...ink, strokeLinecap: "round", strokeDasharray: "0 6" } as const;
+  const glyph = { ...ink, strokeLinejoin: "round" } as const;
   return (
     <svg data-illo=""
       ref={svgRef}
@@ -271,20 +371,20 @@ export function CcosGyro({ reduced }: { reduced: boolean }) {
       aria-label="CC.OS system: the core with six orbiting cores. Drag, or use the arrow keys, to turn it."
       tabIndex={0}
     >
+      <circle cx={CG.cx} cy={CG.cy} r={CG.r} {...ink} />
+      <path ref={equatorRef} d={equatorAt(IDENT)} {...ink} opacity={0.3} />
       {rest.map((o, i) => (
         <path key={`b${i}`} ref={(el) => { backRefs.current[i] = el; }} d={o.back} {...ring} />
       ))}
       {rest.map((o, i) => (
-        <circle key={`mb${i}`} ref={(el) => { moonBackRefs.current[i] = el; }} cx={o.x.toFixed(2)} cy={o.y.toFixed(2)} r={o.r.toFixed(2)} fill={INK} visibility={o.near ? "hidden" : "visible"} />
+        <path key={`mb${i}`} ref={(el) => { moonBackRefs.current[i] = el; }} d={moonD(o)} {...glyph} visibility={o.near ? "hidden" : "visible"} />
       ))}
-      <path d={CG_CUBE} fill={LILAC} stroke={INK} strokeLinejoin="round" />
-      <path d="M290.965 3313.47L475.198 3418.75L659.435 3313.47" stroke={INK} />
-      <path d="M477.125 3418.64L477.125 3632.07" stroke={INK} />
+      <path ref={sunRef} d={sunAt(0)} {...glyph} />
       {rest.map((o, i) => (
         <path key={`f${i}`} ref={(el) => { frontRefs.current[i] = el; }} d={o.front} {...ring} />
       ))}
       {rest.map((o, i) => (
-        <circle key={`mf${i}`} ref={(el) => { moonFrontRefs.current[i] = el; }} cx={o.x.toFixed(2)} cy={o.y.toFixed(2)} r={o.r.toFixed(2)} fill={INK} visibility={o.near ? "visible" : "hidden"} />
+        <path key={`mf${i}`} ref={(el) => { moonFrontRefs.current[i] = el; }} d={moonD(o)} {...glyph} visibility={o.near ? "visible" : "hidden"} />
       ))}
       <circle className="studio-sphere__hit" cx={CG.cx} cy={CG.cy} r={CG.r} fill="transparent" />
     </svg>

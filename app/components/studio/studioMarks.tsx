@@ -6,11 +6,9 @@
    Nothing here is redrawn by eye. Sizes come from CSS (global.css, "STUDIO R3
    OPUS CORR01"), which places each mark at its artboard position in --u (desktop)
    or px (phones). */
-import { useEffect, useId, useRef, useState } from "react";
+import { useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useFrameSpread } from "../../motion/frameSpread";
-import { useRetype } from "../../motion/retype";
-import { MOTION } from "../../motion/tokens";
 import type { ToolletIconName } from "../../data/studioApproach";
 
 /* The small eight-tooth gear of the chips (Whois, \\Studio Approach, Toolbelt):
@@ -163,121 +161,19 @@ export function Chip({
   );
 }
 
-/* [Work approach] (was [Build with WrkOps™], R8 M2): the joined gear tab + label pill, one black silhouette
-   with concave fillets where the two meet (E04). Desktop FB_R4_5 x48..365.07,
-   y2212..2311; mobile STUDIO_resp3-1 x48..342, y2684.25..2776.05. The gear is
-   the chip gear at the drawing's own size (CSS). */
+/* The joined gear tab + label pill, one black silhouette with concave fillets
+   where the two meet (E04), used by JoinedChip (Services R1). Desktop FB_R4_5
+   x48..365.07, y2212..2311; mobile STUDIO_resp3-1 x48..342, y2684.25..2776.05.
+   The gear is the chip gear at the drawing's own size (CSS). R9 M3: the Studio
+   Build badge no longer uses it ("Work approach\\" is a plain `Chip`). */
 const BUILD_CHIP_D =
   "M48 2253.41C48 2258.93 52.4771 2263.41 58 2263.41H87C92.5229 2263.41 97 2267.89 97 2273.41V2301C97 2306.52 101.477 2311 107 2311H355.066C360.589 2311 365.066 2306.52 365.066 2301V2269C365.066 2263.48 360.589 2259 355.066 2259H109.41C103.887 2259 99.4102 2254.52 99.4102 2249V2222C99.4102 2216.48 94.933 2212 89.4102 2212H58C52.4771 2212 48 2216.48 48 2222V2253.41Z";
 const BUILD_CHIP_M =
   "M48 2722.65C48 2727.77 52.1514 2731.92 57.2725 2731.92H84.163C89.2841 2731.92 93.4355 2736.07 93.4355 2741.19V2766.77C93.4355 2771.9 97.587 2776.05 102.708 2776.05H332.727C337.849 2776.05 342 2771.9 342 2766.77V2737.1C342 2731.98 337.849 2727.83 332.727 2727.83H104.942C99.8214 2727.83 95.6699 2723.68 95.6699 2718.56V2693.52C95.6699 2688.4 91.5185 2684.25 86.3974 2684.25H57.2725C52.1514 2684.25 48 2688.4 48 2693.52V2722.65Z";
 
-/* R8 M2 (OPERATOR): the Build badge reads "Work approach" (no brackets, no ™),
-   so its pill is narrower than the drawn one. The label is monospace (Victor
-   Mono, advance 0.6em; the woff2 could not be read here, 0.6 is the family's
-   known 600/1000). Old text = "[Build with WrkOps" 18 + ™ (0.5 + 0.04 em) + "]"
-   1 = 19.54em; new = "Work approach" 13em. delta = (19.54 - 13) x 0.6 x font:
-     desktop 6.54 x 0.6 x 21.82u = 85.622u -> right edge 365.066 -> 279.444
-             (viewBox / box width 317.066 -> 231.444)
-     phone   6.54 x 0.6 x 17.46k = 68.513k -> right edge 342 -> 273.487
-             (viewBox / box width 294 -> 225.487)
-   Only the pill's right-side x values (edge, edge - 10, edge - 4.477 control)
-   move; everything else is the drawing's. JoinedChip keeps the original. */
-const BUILD_APPROACH_LABEL = "Work approach";
-const shiftX = (d: string, xs: number[], dx: number) =>
-  xs.reduce((p, x) => p.replace(new RegExp(`(?<![\\d.])${String(x).replace(".", "\\.")}(?![\\d.])`, "g"), String(+(x - dx).toFixed(3))), d);
-const APPROACH_DX_D = 85.622;
-const APPROACH_DX_M = 68.513;
-const APPROACH_D = shiftX(BUILD_CHIP_D, [355.066, 360.589, 365.066], APPROACH_DX_D);
-const APPROACH_M = shiftX(BUILD_CHIP_M, [332.727, 337.849, 342], APPROACH_DX_M);
-const APPROACH_R_D = 365.066 - APPROACH_DX_D;
-const APPROACH_R_M = 342 - APPROACH_DX_M;
-/* the blob stage: the tab and the pill as two separate rounded rects (the
-   drawing's own numbers) fused by the goo filter while the pill grows */
-const GOO_STD = 4;
-
-/* R8 M2: the typed label. One instance per "seen" cycle (keyed by the parent),
-   so each replay starts again from "". useRetype's first `enter` run waits
-   arriveLead2 + medium (540ms) by itself, so `active` is raised at 1400 - 540 =
-   860ms and the first character lands at ~1.4s, right after the blob. */
-const TYPE_ARM_MS = 1400 - (MOTION.arriveLead2 + MOTION.medium);
-function ApproachLabel() {
-  const [active, setActive] = useState(false);
-  useEffect(() => {
-    const t = window.setTimeout(() => setActive(true), TYPE_ARM_MS);
-    return () => window.clearTimeout(t);
-  }, []);
-  const shown = useRetype(BUILD_APPROACH_LABEL, { mode: "enter", reduced: false, active, id: "studio-approach-chip", from: "" });
-  return <>{shown}</>;
-}
-
-function ApproachGoo({ gooId, tab, pill }: { gooId: string; tab: [number, number, number, number, number]; pill: [number, number, number, number] }) {
-  const [tx, ty, tw, th, r] = tab;
-  const [px, py, pw, ph] = pill;
-  const [vx, vy, vw, vh] = [tx - 12, ty - 12, px + pw - tx + 24, Math.max(ty + th, py + ph) - ty + 24];
-  return (
-    <>
-      <defs>
-        <filter id={gooId} filterUnits="userSpaceOnUse" x={vx} y={vy} width={vw} height={vh} colorInterpolationFilters="sRGB">
-          <feGaussianBlur in="SourceGraphic" stdDeviation={GOO_STD} result="b" />
-          <feColorMatrix in="b" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 18 -7" />
-        </filter>
-      </defs>
-      <g className="bc__goo" filter={`url(#${gooId})`}>
-        <rect className="bc__goo-tab" x={tx} y={ty} width={tw} height={th} rx={r} fill="currentColor" />
-        <rect className="bc__goo-pill" x={px} y={py} width={pw} height={ph} rx={r} fill="currentColor" />
-      </g>
-    </>
-  );
-}
-
-export function BuildChip({ id, reduced = false }: { id: string; reduced?: boolean }) {
-  const uid = `bcg-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const ref = useRef<HTMLHeadingElement>(null);
-  /* armed = the closest .bu is data-seen; cycle counts the arrivals so the label
-     remounts (and retypes from "") on every replay. SSR / no-JS / reduced: never
-     armed, the full label is in the markup and CSS (motion "on" only) never hides it. */
-  const [cycle, setCycle] = useState(0);
-  const [armed, setArmed] = useState(false);
-  useEffect(() => {
-    if (reduced) return;
-    const scene = ref.current?.closest<HTMLElement>(".bu");
-    if (!scene) return;
-    let was = false;
-    const sync = () => {
-      const now = scene.getAttribute("data-seen") === "true";
-      if (now === was) return;
-      was = now;
-      setArmed(now);
-      if (now) setCycle((c) => c + 1);
-    };
-    sync();
-    const mo = new MutationObserver(sync);
-    mo.observe(scene, { attributes: true, attributeFilter: ["data-seen"] });
-    return () => mo.disconnect();
-  }, [reduced]);
-  return (
-    <h2 className="bc bc--approach" id={id} ref={ref} data-armed={armed ? "true" : undefined}>
-      <svg className="bc__shape bc__shape--d" viewBox={`48 2212 ${317.066 - APPROACH_DX_D} 99`} aria-hidden="true" focusable="false">
-        <ApproachGoo gooId={`${uid}d`} tab={[48, 2212, 51.41, 51.41, 10]} pill={[97, 2259, APPROACH_R_D - 97, 52]} />
-        <path className="bc__crisp" d={APPROACH_D} fill="currentColor" />
-      </svg>
-      <svg className="bc__shape bc__shape--m" viewBox={`48 2684.25 ${294 - APPROACH_DX_M} 91.8`} aria-hidden="true" focusable="false">
-        <ApproachGoo gooId={`${uid}m`} tab={[48, 2684.25, 47.67, 47.67, 9.27]} pill={[93.4355, 2727.83, APPROACH_R_M - 93.4355, 48.22]} />
-        <path className="bc__crisp" d={APPROACH_M} fill="currentColor" />
-      </svg>
-      <ChipGear className="bc__gear" />
-      <span className="sr-only">{BUILD_APPROACH_LABEL}</span>
-      <span className="bc__text" aria-hidden="true">
-        {armed ? <ApproachLabel key={cycle} /> : BUILD_APPROACH_LABEL}
-      </span>
-    </h2>
-  );
-}
-
-/* Services R1: the same joined gear tab + label pill (verbatim BUILD_CHIP_D /
-   BUILD_CHIP_M silhouettes, unchanged geometry) carrying another label. Shares
-   the `.bc` CSS of BuildChip; BuildChip itself is untouched. */
+/* Services R1: the joined gear tab + label pill (verbatim BUILD_CHIP_D /
+   BUILD_CHIP_M silhouettes, unchanged geometry) carrying a label. Uses the
+   `.bc` CSS (global.css, S3 Build block). */
 export function JoinedChip({ id, className, children }: { id: string; className?: string; children: ReactNode }) {
   return (
     <h2 className={`bc${className ? ` ${className}` : ""}`} id={id} data-spawn>
@@ -319,22 +215,27 @@ export function CcosHexMark({ id }: { id: string }) {
    is no line between them; each frame holds its own SVG, rendered as the
    frame's FIRST child so it paints behind the content (a line can no longer
    poke into a card caption or a CTA chip). Each SVG covers its frame exactly
-   (Build y2164..2700, CC.OS y2700..3644), so the coordinates are the original
-   ones. Each line draws itself once (pathLength 1).
+   (Build y2164..2700, CC.OS y2700..3644); the CC.OS coordinates are the
+   original ones. Each line draws itself once (pathLength 1).
    Services R1 CORR01 round 3 (spread): with the columns spread by g (1440
    units, useFrameSpread) the Build cards and the CC.OS copy / card / cta move
    right and the Build copy left, so the lines follow: the card drops and the
-   bus end at +g, the bus's left end is the "See our services" chip's right
-   edge (215 - g, the x the original's run to that chip ended at, so the chip's
-   right edge is inferred from it, not measured), the arm to the CC.OS card at
-   1391.5 + g. g = 0 is the original.
-   Build: three card drops + one bus at y2698, from the CTA to the third card.
+   bus end at +g, the arm to the CC.OS card at 1391.5 + g. g = 0 is the original.
+   R9 M3 (OPERATOR, image 182): the Build lines are in the frame's own 1440 x 536
+   units (viewBox "0 0 1440 536"), cards at x 442 + 332.667 k (k = 0..2), 284.667 wide, y 43..493
+   (the frame's centre line is 268). Three drops from each card's bottom (493)
+   to a bus at 515 under the cards; the bus runs left past card 1 to the
+   gutter's centre (417, constant: the copy column moves -g and the cards +g),
+   rises to the cards' mid-height (268) and turns 16 left (401). The old bus to
+   the "See our services" chip is gone.
    CC.OS: the title's right arm down to the copy, and the return from the CTA
    (y3555.04, its vertical centre: top 845.88 + 9.16) under its full width and
    up into the card (to 3500, inside the card, which ends at 3521.88). Both ends
    are hidden by the opaque CTA and card. */
+const BUILD_CARD_X = [584.333, 917, 1249.667]; // card centres at g = 0
 const buildConnectors = (g: number) => [
-  `M${585.5 + g} 2661.5V2698M${921.5 + g} 2661.5V2698M${1269 + g} 2661.5V2698M${215 - g} 2698H${1269 + g}`,
+  BUILD_CARD_X.map((x) => `M${(x + g).toFixed(3)} 493V515`).join(""),
+  `M${(BUILD_CARD_X[2] + g).toFixed(3)} 515H417V268H401`,
 ];
 const ccosConnectors = (g: number) => [
   `M1193 2818H${1391.5 + g}V2968.5`,
@@ -354,7 +255,7 @@ function ConnectorLayer({ viewBox, paths }: { viewBox: string; paths: (g: number
 }
 
 export function BuildConnectors() {
-  return <ConnectorLayer viewBox="0 2164 1440 536" paths={buildConnectors} />;
+  return <ConnectorLayer viewBox="0 0 1440 536" paths={buildConnectors} />;
 }
 
 export function CcosConnectors() {
