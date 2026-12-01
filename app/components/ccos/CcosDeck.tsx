@@ -84,6 +84,8 @@ export function CcosDeck({
   const location = useLocation();
   const navigate = useNavigate();
   const [current, setCurrent] = useState(0);
+  /* R10 M2 (R10-D1): the last move went to or from the footer (the partial slide) */
+  const [partialMove, setPartialMove] = useState(false);
   const [size, setSize] = useState({ screen: 0, tail: 0 });
   const currentRef = useRef(0);
   const deckRef = useRef<HTMLDivElement>(null);
@@ -96,6 +98,8 @@ export function CcosDeck({
   /* N4 P-I C-05: the last move came from a key, so focus may be left on the slide it left */
   const keyMoved = useRef(false);
   const count = slides.length;
+  /* the footer's index (the partial slide), or -1 */
+  const last = slides[count - 1]?.partial ? count - 1 : -1;
 
   /* the screen's height and the footer's, for the last stop */
   useIsomorphicLayoutEffect(() => {
@@ -114,12 +118,13 @@ export function CcosDeck({
     (to: number) => {
       const next = Math.max(0, Math.min(count - 1, to));
       if (next === currentRef.current) return false;
+      setPartialMove(last > 0 && (next === last || currentRef.current === last));
       currentRef.current = next;
       setCurrent(next);
       lockedUntil.current = performance.now() + (reduced ? 0 : MOVE_MS);
       return true;
     },
-    [count, reduced],
+    [count, reduced, last],
   );
 
   const step = useCallback(
@@ -289,7 +294,6 @@ export function CcosDeck({
 
   /* the strip's offset: one screen per stop; the footer's stop shows the
      footer at the foot of the screen, over the slide before it */
-  const last = slides[count - 1]?.partial ? count - 1 : -1;
   const offset =
     current === last && last > 0 ? (last - 1) * size.screen + size.tail : current * size.screen;
 
@@ -300,6 +304,7 @@ export function CcosDeck({
       role="region"
       aria-roledescription="slideshow"
       aria-label={label}
+      data-partial={partialMove || undefined}
       style={{ "--y": `${-offset}px`, "--ground-y": `${-offset * PARALLAX}px` } as CSSProperties}
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}

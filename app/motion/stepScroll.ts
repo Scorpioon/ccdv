@@ -24,25 +24,32 @@
    page that carries the `.page-snap` marker and passes `phoneStops` is paged
    by touch instead (the document is not locked; Home, Work and Contact stay
    native). A vertical swipe of at least SWIPE_PX that begins at a step's edge
-   eases the window to the next or previous stop over MOTION.long; sideways
+   eases the window to the next or previous stop (R10 M2: at the desktop
+   step's pace, was MOTION.long); sideways
    swipes, swipes that scroll an inner area (or begin while one still coasts)
    and swipes inside a step taller than the screen are native. Page moves are
    locked out while one runs. The wheel and key paths above are desktop only.
 
    N4 P-K C: a step takes STEP_S for up to one screen and scales with the
    distance beyond that, capped at STEP_MAX_S (the Products cover rise, about
-   1.67 screens, takes about 1.17 s). */
+   1.67 screens, takes about 1.17 s).
+
+   R10 M2 (R10-D1, OPERATOR): every page move, desktop and phone, takes the
+   CC.OS deck pace (MOTION.deck) for up to one screen, scaled as above beyond
+   it. A partial step (less than PARTIAL of a screen: the cover's rise into
+   the first module, the last module's to the footer) keeps that full time on
+   the softer EASE.soft, so it no longer reads as a jump. */
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
-import { MOTION, easeOut } from "./tokens";
+import { MOTION, easeOut, easeSoft } from "./tokens";
 
 const DESKTOP = "(min-width: 1024px)";
 const PHONE = "(max-width: 1023.98px) and (pointer: coarse)"; // R9 M10: touch paging
-const PHONE_MS = MOTION.long; // R9 M10: one page move
+const PARTIAL = 0.9; // R10 M2: a move shorter than this share of the screen is a partial step
 const SWIPE_PX = MOTION.swipe; // R9 M10: the CcosDeck threshold (64)
 const SLOP_PX = 6; // R9 M10: finger travel before a gesture's axis is read
 const COAST_MS = 120; // R9 M10: as CcosDeck: an inner area that scrolled this long before the touch is still coasting
-const STEP_S = MOTION.step / 1000; // N6 R2 paced reading: was MOTION.long (0.7 s)
+const STEP_S = MOTION.deck / 1000; // R10 M2 (R10-D1): the deck pace (N6 R2 MOTION.step, also 1 s; was MOTION.long)
 const STEP_MAX_S = MOTION.stepMax / 1000; // N4 P-K C: a long rise (Products cover, ≈1.67 screens → ≈1.7 s at this pace) is scaled up to this
 const WHEEL_STEP = MOTION.wheelStep; // N6 R2: wheel px accumulated in one gesture before a step starts
 const QUIET_MS = 180; // wheel silence that ends a gesture
@@ -50,8 +57,8 @@ const SETTLE_MS = 150; // scroll silence before a stray offset is settled
 const EDGE = 2; // px tolerance on a rest point
 
 /* R9 M1 (OPERATOR): every step uses the house ease-out (EASE.out, the CSS
-   --ease-out), replacing the N6 R2 ease-in-out quad. */
-const ease = easeOut;
+   --ease-out), replacing the N6 R2 ease-in-out quad. R10 M2: a partial step
+   uses EASE.soft instead (see go). */
 
 type Segment = { start: number; end: number; next: number | null };
 
@@ -150,7 +157,7 @@ export function useStepScroll(
       animating = false;
     };
 
-    /* `phone`: R9 M10, one fixed duration and no `onStep` (the desktop cube) */
+    /* `phone`: R9 M10, no `onStep` (the desktop cube); R10 M2: paced as the desktop */
     const go = (to: number, phone = false) => {
       cancel();
       const from = window.scrollY;
@@ -163,10 +170,12 @@ export function useStepScroll(
         return;
       }
       /* N4 P-K C: the duration follows the distance (a rise of more than one
-         screen takes longer, so its speed stays near a one-screen step's) */
-      const seconds = phone
-        ? PHONE_MS / 1000
-        : Math.min(STEP_MAX_S, STEP_S * Math.max(1, Math.abs(distance) / window.innerHeight));
+         screen takes longer, so its speed stays near a one-screen step's).
+         R10 M2: a partial or one-screen step takes STEP_S on every width; a
+         partial one eases softly */
+      const screens = Math.abs(distance) / window.innerHeight;
+      const seconds = Math.min(STEP_MAX_S, STEP_S * Math.max(1, screens));
+      const ease = screens < PARTIAL ? easeSoft : easeOut;
       if (!phone) stepRef.current?.(direction, seconds * 1000, to);
       animating = true;
       const begin = performance.now();

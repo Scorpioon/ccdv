@@ -28,10 +28,18 @@ function commonPrefix(a: string, b: string): number {
 
 export function useRetype(
   target: string,
-  { mode, reduced, active, id, from }: { mode: RetypeMode; reduced: boolean; active: boolean; id?: string; from?: string },
+  {
+    mode,
+    reduced,
+    active,
+    id,
+    from,
+    charMs = MOTION.typeChar,
+  }: { mode: RetypeMode; reduced: boolean; active: boolean; id?: string; from?: string; charMs?: number },
 ): string {
   /* `id` (optional) gives the title its own handover; `from` is the text an `enter` starts
-     at (default ":", the masthead's prefix) */
+     at (default ":", the masthead's prefix). R10 M2: `charMs` (optional) is the time per
+     typed character; erasing scales with it (default: MOTION.typeChar / eraseChar) */
   const [shown, setShown] = useState<string>(() => {
     if (reduced || mode === "load") return target;
     if (mode === "carry") return (id ? planeTitles.get(id) : planeTitle) ?? target;
@@ -58,9 +66,11 @@ export function useRetype(
     const eraseN = prev.length - keep;
     const typeN = target.length - keep;
     const pause = eraseN > 0 && typeN > 0 ? MOTION.retypePause : 0;
-    const eraseT = eraseN * MOTION.eraseChar;
+    const typeMs = charMs;
+    const eraseMs = MOTION.eraseChar * (charMs / MOTION.typeChar);
+    const eraseT = eraseN * eraseMs;
     const typeStart = eraseT + pause;
-    const total = typeStart + typeN * MOTION.typeChar;
+    const total = typeStart + typeN * typeMs;
     const delay = first && mode === "enter" ? MOTION.arriveLead2 + MOTION.medium : 0;
     const t0 = performance.now();
     let raf = 0;
@@ -73,17 +83,17 @@ export function useRetype(
       if (e < 0) {
         /* still waiting: nothing changes */
       } else if (e < eraseT) {
-        set(prev.slice(0, prev.length - Math.floor(e / MOTION.eraseChar)));
+        set(prev.slice(0, prev.length - Math.floor(e / eraseMs)));
       } else if (e < typeStart) {
         set(prev.slice(0, keep));
       } else {
-        set(target.slice(0, keep + Math.floor((e - typeStart) / MOTION.typeChar)));
+        set(target.slice(0, keep + Math.floor((e - typeStart) / typeMs)));
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [target, mode, reduced, active]);
+  }, [target, mode, reduced, active, charMs]);
 
   useEffect(() => {
     if (!active) return;

@@ -88,6 +88,7 @@
   --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-soft: cubic-bezier(0.37, 0, 0.25, 1); /* R10 M2: EASE.soft, a partial page step */
 }
 /* R3 S1: the grid cell from 1024 */
 @media (width >= 1024px) {

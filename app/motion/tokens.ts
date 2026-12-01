@@ -33,10 +33,14 @@ export const MOTION = {
 } as const;
 
 type Bezier = [number, number, number, number];
-export const EASE: { out: Bezier; in: Bezier; inOut: Bezier } = {
+/* R10 M2 (R10-D1): `soft` is the curve of a partial ("half") page step: a
+   gentle start and a long deceleration, so a short move over the full step
+   time does not read as a jump (EASE.out passes ~60% in the first quarter) */
+export const EASE: { out: Bezier; in: Bezier; inOut: Bezier; soft: Bezier } = {
   out: [0.22, 0.61, 0.36, 1],
   in: [0.4, 0, 1, 1],
   inOut: [0.65, 0, 0.35, 1],
+  soft: [0.37, 0, 0.25, 1],
 };
 
 /* R9 M1: a CSS-style cubic-bezier as a function of progress, for script-driven
@@ -71,3 +75,5 @@ export function cubicBezier([x1, y1, x2, y2]: Bezier): (t: number) => number {
 
 /* the house ease-out as a function (EASE.out, the CSS --ease-out) */
 export const easeOut = cubicBezier(EASE.out);
+/* R10 M2: the partial-step curve as a function (EASE.soft, the CSS --ease-soft) */
+export const easeSoft = cubicBezier(EASE.soft);

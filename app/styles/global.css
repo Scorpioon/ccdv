@@ -1413,8 +1413,10 @@ main { display: block; outline: none; }
 .cmh__title { margin: 0; font: inherit; font-weight: 600; white-space: nowrap; }
 .cmh__title span { text-decoration: underline; }
 /* N5 round 2: the title is retyped (aria-hidden span); the full title is read
-   from the visually hidden twin (.sr-only). The caret shows only while typing (no blink). */
-.cmh[data-typing] .cmh__title > span:first-child::after {
+   from the visually hidden twin (.sr-only). The caret shows only while typing (no blink).
+   R10 M2: the Home title (HomeIdentity) shares it, on the line being typed. */
+.cmh[data-typing] .cmh__title > span:first-child::after,
+.hi__title[data-typing] .hi__line[data-caret] .hi__typed::after {
   content: "";
   display: inline-block;
   width: 0.08em;
@@ -3075,13 +3077,19 @@ svg[data-landed] .sv-ws__wires[data-active="true"] .sv-ws__wire {
 .r11--home .hi__pixel { display: block; flex: none; }
 .r11--home .hi__pixel { height: auto; }
 .r11--home .hi__title { margin: 0; }
-.r11--home .hi__title span {
+/* R10 M2: each line is its typed part (underlined) and an invisible rest, so
+   typing never shifts the layout; the caret takes no width */
+.r11--home .hi__line {
   display: block;
   white-space: nowrap;
+}
+.r11--home .hi__typed {
   text-decoration: underline;
   text-underline-offset: 0.04545em;
   text-decoration-thickness: 0.04545em;
 }
+.r11--home .hi__rest { visibility: hidden; }
+.r11--home .hi__typed::after { margin-right: -0.13em; }
 .r11--home .hs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .r11--home .hs__card { min-width: 0; }
 .r11--home .hs__link { display: block; position: relative; color: inherit; text-decoration: none; cursor: pointer; border-radius: 4px 0 4px 4px; overflow: hidden; }
@@ -4196,6 +4204,9 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
   translate: 0 var(--y, 0px);
   transition: translate var(--cc-move) var(--cc-ease);
 }
+/* R10 M2 (R10-D1): a move to or from the footer (the partial slide) keeps the
+   full time on the softer curve (CcosDeck sets data-partial) */
+.cc-deck[data-partial] :is(.cc-deck__track, .cc-deck__ground) { transition-timing-function: var(--ease-soft); }
 .cc-slide {
   position: absolute;
   left: 0;
