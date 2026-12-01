@@ -15,7 +15,8 @@ export function meta() {
   ];
 }
 
-/* Services route: one document, scrolled natively on phones and tablets. On
+/* Services route: one document; on touch phones and tablets paged one screen
+   per swipe (R9 M10, motion/stepScroll.ts), natively inside taller steps. On
    desktop (>= 1024px) a wheel gesture or step key moves between stops (the
    .pin-snap markers and the scene starts, motion/stepScroll.ts), and the index
    pins while the red section rises over it (usePinTop). Mounted, in order,
@@ -45,7 +46,10 @@ export default function Services() {
   useNavIdle(rootRef);
   usePinTop(indexRef, redRef);
   // A3: one gesture, one rise; stops at the markers and the Workshops scene
-  useStepScroll(rootRef, ".pin-snap, .step:not(.step--phone)", reduced);
+  // R9 M10: on phones one screen per swipe; the stops are the What-is column, the index and each .step
+  useStepScroll(rootRef, ".pin-snap, .step:not(.step--phone)", reduced, {
+    phoneStops: ".sv-cv__whatis-col, .sv-index, .step",
+  });
 
   return (
     <div className="r11 r11--services page-snap" ref={rootRef}>

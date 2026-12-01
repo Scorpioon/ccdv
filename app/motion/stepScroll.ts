@@ -14,11 +14,20 @@
    the page natively — native scrolling (Chrome eases it over ~150 ms) raced
    the step and the settle, and positions jumped.
 
-   Left native: phones and tablets (< 1024px), touch, Ctrl + wheel (zoom),
-   sideways wheels, a wheel over an inner area that can still scroll, keys in
-   a form field, and a page that is fading out. A scroll that ends between two
-   rest points by other means (scrollbar, focus, restored offset) glides to
-   the nearer one. Reduced motion: the same steps, instant.
+   Left native: Ctrl + wheel (zoom), sideways wheels, a wheel over an inner
+   area that can still scroll, keys in a form field, and a page that is
+   fading out. A scroll that ends between two rest points by other means
+   (scrollbar, focus, restored offset) glides to the nearer one. Reduced
+   motion: the same steps, instant.
+
+   R9 M10 (OPERATOR, one screen per swipe): below 1024px on a touch screen, a
+   page that carries the `.page-snap` marker and passes `phoneStops` is paged
+   by touch instead (the document is not locked; Home, Work and Contact stay
+   native). A vertical swipe of at least SWIPE_PX that begins at a step's edge
+   eases the window to the next or previous stop over MOTION.long; sideways
+   swipes, swipes that scroll an inner area (or begin while one still coasts)
+   and swipes inside a step taller than the screen are native. Page moves are
+   locked out while one runs. The wheel and key paths above are desktop only.
 
    N4 P-K C: a step takes STEP_S for up to one screen and scales with the
    distance beyond that, capped at STEP_MAX_S (the Products cover rise, about
@@ -28,6 +37,11 @@ import type { RefObject } from "react";
 import { MOTION, easeOut } from "./tokens";
 
 const DESKTOP = "(min-width: 1024px)";
+const PHONE = "(max-width: 1023.98px) and (pointer: coarse)"; // R9 M10: touch paging
+const PHONE_MS = MOTION.long; // R9 M10: one page move
+const SWIPE_PX = MOTION.swipe; // R9 M10: the CcosDeck threshold (64)
+const SLOP_PX = 6; // R9 M10: finger travel before a gesture's axis is read
+const COAST_MS = 120; // R9 M10: as CcosDeck: an inner area that scrolled this long before the touch is still coasting
 const STEP_S = MOTION.step / 1000; // N6 R2 paced reading: was MOTION.long (0.7 s)
 const STEP_MAX_S = MOTION.stepMax / 1000; // N4 P-K C: a long rise (Products cover, ≈1.67 screens → ≈1.7 s at this pace) is scaled up to this
 const WHEEL_STEP = MOTION.wheelStep; // N6 R2: wheel px accumulated in one gesture before a step starts
@@ -60,12 +74,18 @@ function scrollsInside(target: EventTarget | null, deltaY: number, root: HTMLEle
    a step BEGINS, with its direction and duration (0 under reduced motion), so
    Products can move its cube during the scroll. R8 M6 (OPERATOR): it also gets
    `to`, the step's target scrollY, so a listener can decide from where the step
-   ends (Products' cube pose) instead of following the eased scroll. */
+   ends (Products' cube pose) instead of following the eased scroll.
+   R9 M10: `phoneStops` (a selector) lists the elements whose tops are the
+   page's stops on a touch screen below 1024px; without it, or without the
+   `.page-snap` marker on the root, phones stay native. `onStep` is desktop only. */
 export function useStepScroll(
   rootRef: RefObject<HTMLElement | null>,
   stopSelector: string | null,
   reduced: boolean,
-  { onStep }: { onStep?: (direction: 1 | -1, durationMs: number, to: number) => void } = {},
+  {
+    onStep,
+    phoneStops = null,
+  }: { onStep?: (direction: 1 | -1, durationMs: number, to: number) => void; phoneStops?: string | null } = {},
 ) {
   const stepRef = useRef(onStep);
   stepRef.current = onStep;
@@ -130,7 +150,8 @@ export function useStepScroll(
       animating = false;
     };
 
-    const go = (to: number) => {
+    /* `phone`: R9 M10, one fixed duration and no `onStep` (the desktop cube) */
+    const go = (to: number, phone = false) => {
       cancel();
       const from = window.scrollY;
       const distance = to - from;
@@ -138,13 +159,15 @@ export function useStepScroll(
       const direction = distance > 0 ? 1 : -1;
       if (reduced) {
         window.scrollTo({ top: to, behavior: "instant" });
-        stepRef.current?.(direction, 0, to);
+        if (!phone) stepRef.current?.(direction, 0, to);
         return;
       }
       /* N4 P-K C: the duration follows the distance (a rise of more than one
          screen takes longer, so its speed stays near a one-screen step's) */
-      const seconds = Math.min(STEP_MAX_S, STEP_S * Math.max(1, Math.abs(distance) / window.innerHeight));
-      stepRef.current?.(direction, seconds * 1000, to);
+      const seconds = phone
+        ? PHONE_MS / 1000
+        : Math.min(STEP_MAX_S, STEP_S * Math.max(1, Math.abs(distance) / window.innerHeight));
+      if (!phone) stepRef.current?.(direction, seconds * 1000, to);
       animating = true;
       const begin = performance.now();
       const tick = (now: number) => {
@@ -247,12 +270,163 @@ export function useStepScroll(
       onScroll();
     };
 
+    /* ---- R9 M10: phone paging (touch, < 1024px, .page-snap pages) ----------
+       One gesture is read from touchstart to touchend, as CcosDeck reads its
+       swipe. At the first touchmove past SLOP_PX the gesture is either left to
+       the browser ("native": sideways, an inner area that scrolls further or
+       still coasts, a step taller than the screen with more to show, nowhere
+       to go, or a move that can no longer be cancelled) or "armed": from then
+       on touchmove is cancelled, so the document does not scroll under the
+       finger, and touchend (>= SWIPE_PX, same direction) eases to the next or
+       previous stop. A touch that lands while a move runs is "locked": it is
+       cancelled and does nothing. The listeners exist only while PHONE matches. */
+    const phone = window.matchMedia(PHONE);
+    let areaScrolledAt = 0;
+    let phoneOn = false;
+    type Gesture = {
+      x: number;
+      y: number;
+      t: number;
+      up: boolean; // an inner area under the finger can still scroll up
+      down: boolean;
+      locked: boolean;
+      mode: "read" | "native" | "armed";
+      dir: number;
+    };
+    let touch: Gesture | null = null;
+
+    const phoneActive = () =>
+      phone.matches &&
+      !!phoneStops &&
+      root.classList.contains("page-snap") &&
+      root.isConnected &&
+      !document.querySelector(".site-stage > [data-motion-pop-id]");
+
+    /* the page's top and the top of every phone stop (read fresh per gesture:
+       steps may be rebuilt), clamped to the scrollable range */
+    const phoneList = (): number[] => {
+      const max = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const points = [0];
+      root.querySelectorAll<HTMLElement>(phoneStops ?? "").forEach((el) => {
+        if (el.getClientRects().length === 0) return;
+        points.push(el.getBoundingClientRect().top + window.scrollY);
+      });
+      return [...new Set(points.map((p) => Math.round(Math.min(max, Math.max(0, p)))))].sort((a, b) => a - b);
+    };
+
+    /* where a page move from `y` in direction `dir` (1: down) lands; null: the
+       browser scrolls (more of a tall step to show, or the page's end / top).
+       Up from inside a step lands on its top; up from its top lands on the end
+       of the step before (a tall one is entered at its foot, as on desktop). */
+    const phoneTarget = (y: number, dir: number): number | null => {
+      const list = phoneList();
+      const screen = window.innerHeight;
+      let i = 0;
+      for (let k = 0; k < list.length; k++) if (list[k] <= y + EDGE) i = k;
+      const next = i + 1 < list.length ? list[i + 1] : null;
+      if (dir > 0) {
+        if (next === null || y + screen < next - EDGE) return null;
+        return next;
+      }
+      if (y > list[i] + EDGE) {
+        const bottom = next ?? document.documentElement.scrollHeight;
+        return bottom - list[i] > screen + EDGE ? null : list[i];
+      }
+      return i > 0 ? Math.max(list[i - 1], list[i] - screen) : null;
+    };
+
+    const onAreaScroll = (event: Event) => {
+      if (event.target !== document) areaScrolledAt = performance.now();
+    };
+    const onTouchStart = (event: TouchEvent) => {
+      touch = null;
+      const t = event.touches[0];
+      if (!t || event.touches.length > 1 || !phoneActive()) return;
+      touch = {
+        x: t.clientX,
+        y: t.clientY,
+        t: performance.now(),
+        up: scrollsInside(event.target, -1, root),
+        down: scrollsInside(event.target, 1, root),
+        locked: animating,
+        mode: "read",
+        dir: 0,
+      };
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      const s = touch;
+      const t = event.touches[0];
+      if (!s || !t) return;
+      if (s.locked || s.mode === "armed") {
+        if (event.cancelable) event.preventDefault();
+        return;
+      }
+      if (s.mode === "native") return;
+      const dx = t.clientX - s.x;
+      const dy = s.y - t.clientY;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < SLOP_PX) return;
+      s.mode = "native";
+      if (Math.abs(dx) > Math.abs(dy) || !event.cancelable) return;
+      const dir = dy > 0 ? 1 : -1;
+      if (dir > 0 ? s.down : s.up) return;
+      if (areaScrolledAt >= s.t - COAST_MS) return;
+      /* a target within EDGE (two stops that close) would arm a move that goes
+         nowhere and hold the page: leave that gesture native */
+      const to = phoneTarget(window.scrollY, dir);
+      if (to === null || Math.abs(to - window.scrollY) <= EDGE) return;
+      s.mode = "armed";
+      s.dir = dir;
+      event.preventDefault();
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      const s = touch;
+      touch = null;
+      const t = event.changedTouches[0];
+      if (!s || !t || s.mode !== "armed" || animating) return;
+      const dy = s.y - t.clientY;
+      if (Math.abs(t.clientX - s.x) > Math.abs(dy) || Math.abs(dy) < SWIPE_PX || Math.sign(dy) !== s.dir) return;
+      const to = phoneTarget(window.scrollY, s.dir);
+      if (to !== null) go(to, true);
+    };
+    const onTouchCancel = () => {
+      touch = null;
+    };
+
+    const attachPhone = () => {
+      if (phoneOn) return;
+      phoneOn = true;
+      window.addEventListener("touchstart", onTouchStart, { passive: true });
+      window.addEventListener("touchmove", onTouchMove, { passive: false });
+      window.addEventListener("touchend", onTouchEnd, { passive: true });
+      window.addEventListener("touchcancel", onTouchCancel, { passive: true });
+      document.addEventListener("scroll", onAreaScroll, { capture: true, passive: true });
+    };
+    const detachPhone = () => {
+      if (!phoneOn) return;
+      phoneOn = false;
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchcancel", onTouchCancel);
+      document.removeEventListener("scroll", onAreaScroll, true);
+      touch = null;
+      cancel();
+    };
+    const onPhoneChange = () => {
+      if (phone.matches && phoneStops) attachPhone();
+      else detachPhone();
+    };
+    onPhoneChange();
+    phone.addEventListener("change", onPhoneChange);
+
     window.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKey);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("pointerup", onPointerUp, { passive: true });
     return () => {
+      phone.removeEventListener("change", onPhoneChange);
+      detachPhone();
       cancel();
       window.clearTimeout(settleTimer);
       window.removeEventListener("wheel", onWheel);
@@ -261,5 +435,5 @@ export function useStepScroll(
       window.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("pointerup", onPointerUp);
     };
-  }, [rootRef, stopSelector, reduced]);
+  }, [rootRef, stopSelector, reduced, phoneStops]);
 }

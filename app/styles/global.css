@@ -1524,12 +1524,17 @@ main { display: block; outline: none; }
    covers and the footer are snap points, and the snap is proximity: a swipe that
    ends near a cover settles on it, anywhere else it rests where the finger left it.
    R3 S5: the covers' `V` is gone (Studio, Services); Products folds its Whois
-   with `.cover-v`. Desktop uses stepScroll.ts. */
-@media (width < 1024px) {
+   with `.cover-v`. Desktop uses stepScroll.ts.
+   R9 M10 (OPERATOR, one screen per swipe): on a touch screen below 1024 a
+   .page-snap page is paged by stepScroll.ts (phone mode), so the CSS snap is
+   removed there and cannot fight it; a narrow window with a mouse keeps it. */
+@media (width < 1024px) and (not (pointer: coarse)) {
   /* R3 S7: a page opts in with .page-snap (Studio, Services, Products; not CC.OS) */
   html:has(.page-snap) {
     scroll-snap-type: y proximity;
   }
+}
+@media (width < 1024px) {
   .r11--studio .cv,
   .r11--services .sv-cv,
   .r11--products .pv-cover {
@@ -1542,7 +1547,8 @@ main { display: block; outline: none; }
   }
 }
 
-/* R3 S7: .step is one screen on phones and tablets, snapped, its content centred (Build
+/* R3 S7: .step is one screen on phones and tablets, its content centred (snapped only
+   in a narrow window with a mouse; R9 M10: a touch screen pages it by stepScroll.ts) (Build
    is one step, its intro and carousel together; Work with's rail is its own step). From 1024 the
    wrappers are display: contents, so the desktop layout and the connectors that
    are laid on their children do not change, and the stepper stops at .step

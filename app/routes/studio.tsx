@@ -69,7 +69,10 @@ export default function Studio() {
   useBoundaryNav(rootRef, approachRef, ".masthead--studio", ".cmh");
   useNavIdle(rootRef);
   // A3: one gesture, one rise; stops at the markers and the CC.OS scene
-  useStepScroll(rootRef, ".pin-snap, .step:not(.step--phone)", reduced);
+  // R9 M10: on phones one screen per swipe; the stops are the Whois column, Approach and each .step
+  useStepScroll(rootRef, ".pin-snap, .step:not(.step--phone)", reduced, {
+    phoneStops: ".cv__whois-col, .studio-approach, .step",
+  });
 
   return (
     <div className="r11 r11--studio page-snap" ref={rootRef}>

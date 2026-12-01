@@ -28,7 +28,8 @@ export function meta() {
    Desktop is plain stepping (R4 P2): cover, module and rail are blocks in
    flow, and motion/stepScroll.ts walks the page one screen at a time. Its
    stops are the two `.pin-snap` markers (the module's top and the rail's
-   top), the page top and the footer. Phones scroll as one column.
+   top), the page top and the footer. Phones are one column, paged one screen
+   per swipe on a touch screen (R9 M10, `phoneStops`).
 
    Navigation follows the global V2 routes: the thin masthead appears once the
    cover lockup has scrolled past and, A9, only on a step up (motion/routeNav.ts);
@@ -131,7 +132,11 @@ export default function Products() {
   useBoundaryNav(rootRef, moduleRef, ".masthead--products", ".cmh"); // A8: the V3 card
   useNavIdle(rootRef);
   // A3: one gesture, one rise; N4 P-M: the cover rests on a second page as Studio / Services
-  useStepScroll(rootRef, ".pin-snap, .step", reduced, { onStep });
+  // R9 M10: on phones one screen per swipe (no onStep: the cover reads the scroll); stops: the .exe column, Software Code, each .step
+  useStepScroll(rootRef, ".pin-snap, .step", reduced, {
+    onStep,
+    phoneStops: ".pv-cover__whois-col, .pv-code, .step",
+  });
   useEffect(reroll, [reroll]);
   /* B1: the one cube takes its side pose once the module's top is in the
      screen's upper half (desktop: the layer only exists there). R7 fix pass: a
