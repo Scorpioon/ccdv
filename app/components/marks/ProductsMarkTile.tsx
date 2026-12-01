@@ -27,11 +27,13 @@ export function ProductsMarkTile({ className }: { className?: string }) {
       />
       <path
         d="M1146.73 103.274V164.846L1093.41 195.634L1040.08 164.846V103.274L1093.41 72.4868L1146.73 103.274Z"
+        className="pmt__mid"
         fill="#5AE36F"
         stroke="#202020"
       />
       <path
         d="M1128.02 114.078V154.043L1093.41 174.027L1058.8 154.043V114.078L1093.41 94.0938L1128.02 114.078Z"
+        className="pmt__inner"
         fill="none"
         stroke="#D9D9D9"
       />

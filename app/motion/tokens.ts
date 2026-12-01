@@ -12,7 +12,7 @@ export const MOTION = {
   step: 1000,
   stepMax: 1500,
   deck: 1000,
-  stagger: 50,
+  stagger: 25,
   /* route: the outgoing page fades over routeOut; the arriving pieces wait
      arriveLead (= routeOut), then spawn over `medium`; `arrive` is how long
      the shell keeps data-arriving */
@@ -38,3 +38,36 @@ export const EASE: { out: Bezier; in: Bezier; inOut: Bezier } = {
   in: [0.4, 0, 1, 1],
   inOut: [0.65, 0, 0.35, 1],
 };
+
+/* R9 M1: a CSS-style cubic-bezier as a function of progress, for script-driven
+   motion that must match the CSS --ease-* curves. x(s) is inverted by Newton
+   steps with a bisection fallback, then y is read. */
+export function cubicBezier([x1, y1, x2, y2]: Bezier): (t: number) => number {
+  const at = (a: number, b: number, s: number) => 3 * a * (1 - s) ** 2 * s + 3 * b * (1 - s) * s * s + s ** 3;
+  const slopeAt = (a: number, b: number, s: number) =>
+    3 * a * (1 - s) ** 2 + 6 * (b - a) * (1 - s) * s + 3 * (1 - b) * s * s;
+  return (t) => {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    let s = t;
+    for (let i = 0; i < 6; i += 1) {
+      const slope = slopeAt(x1, x2, s);
+      if (Math.abs(slope) < 1e-6) break;
+      s -= (at(x1, x2, s) - t) / slope;
+    }
+    if (!(s >= 0 && s <= 1) || Math.abs(at(x1, x2, s) - t) > 1e-4) {
+      let lo = 0;
+      let hi = 1;
+      s = t;
+      for (let i = 0; i < 24; i += 1) {
+        if (at(x1, x2, s) < t) lo = s;
+        else hi = s;
+        s = (lo + hi) / 2;
+      }
+    }
+    return at(y1, y2, s);
+  };
+}
+
+/* the house ease-out as a function (EASE.out, the CSS --ease-out) */
+export const easeOut = cubicBezier(EASE.out);

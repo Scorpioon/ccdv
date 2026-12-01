@@ -57,8 +57,10 @@ export function useTransitionLink() {
 
 /* N5 round 2 (OPERATOR): one static plane. There are no route transforms any
    more (the BH2 rise / fall / slide are gone). A page change is:
-     - the outgoing page fades out over MOTION.routeOut, popped above the
-       incoming one (popLayout), frozen (see RouteMain), inert;
+     - the outgoing page fades out (opacity only, ROUTE_EXIT_MS), popped above
+       the incoming one (popLayout), frozen (see RouteMain), inert; on a carry
+       its masthead card is hidden at once (`data-arrival="carry"`, global.css),
+       so the card is one persistent object and never doubles;
      - the incoming page is in flow and opaque from its first frame; its pieces
        (`[data-spawn]`) arrive after the lead, under `data-arriving`
        (global.css); the pages own their ground and grid, and every cover grid
@@ -95,16 +97,9 @@ function groundOf(pathname: string): Ground {
   if (p === "/studio") return "studio";
   return "ink";
 }
-/* R3 S4: +1 forward in SEQ, -1 back; Home sits before Studio (-1 from it). */
-function seqIndex(path: string): number {
-  const p = normPath(path);
-  if (p === "/") return -1;
-  return SEQ.findIndex((entry) => p === entry || p.startsWith(entry + "/"));
-}
-function dirFor(fromPath: string, toPath: string): number {
-  const d = Math.sign(seqIndex(toPath) - seqIndex(fromPath));
-  return d === 0 ? 1 : d;
-}
+/* R9 M2: the outgoing page's exit, opacity only (UI motion 150-250 ms, ease-in
+   because the page leaves for good). global.css `--dur-exit` is its twin. */
+const ROUTE_EXIT_MS = 200;
 function arrivalFor(fromPath: string, toPath: string): { arrival: Arrival; cardExit: Side | null } {
   const from = normPath(fromPath);
   const to = normPath(toPath);
@@ -255,29 +250,25 @@ export function GlobalShell() {
     arrival: Arrival;
     cardExit: Side | null;
     from: number | null;
-    dir: number;
   }>({
     key: routeKey,
     arrival: { kind: "load", side: null },
     cardExit: null,
     from: null,
-    dir: 1,
   });
   if (moveRef.current.key !== routeKey) {
     moveRef.current = {
       key: routeKey,
       ...arrivalFor(moveRef.current.key, routeKey),
-      dir: dirFor(moveRef.current.key, routeKey),
       from: typeof window !== "undefined" ? window.scrollY : 0,
     };
   }
-  const { arrival, cardExit, dir } = moveRef.current;
+  const { arrival, cardExit } = moveRef.current;
   const exitPlane = {
-    exit: (d: number) => ({
+    exit: {
       opacity: 0,
-      x: transition.reduced ? 0 : `${-d * 12}vw`,
-      transition: transition.reduced ? { duration: 0 } : { duration: MOTION.routePlane / 1000, ease: EASE.inOut },
-    }),
+      transition: transition.reduced ? { duration: 0 } : { duration: ROUTE_EXIT_MS / 1000, ease: EASE.in },
+    },
   };
 
   /* the shared bar: derived while rendering, so it is in the DOM in the same
@@ -370,8 +361,10 @@ export function GlobalShell() {
      entry fade, no ink beat); `isolation` on .site-stage__route keeps each
      route's z-indexes inside it, so the incoming chrome never paints over the
      route that is leaving. N5 round 2: the exit is the ONLY route animation
-     (opacity 1 -> 0, MOTION.routeOut, ease-in); there is no entry animation
-     and no transform. Reduced motion: the same swap, instant. */
+     (opacity 1 -> 0, ROUTE_EXIT_MS, ease-in); there is no entry animation
+     and no transform on the route (R9 M2: the exit's sideways travel is gone;
+     the incoming card's own arrival is CSS, global.css). Reduced motion: the
+     same swap, instant. */
   return (
     <NavigationContext.Provider value={transition}>
       <ArrivalContext.Provider value={arrival}>
@@ -379,6 +372,7 @@ export function GlobalShell() {
           className="site-shell"
           ref={shellRef}
           data-card-exit={cardExit ?? undefined}
+          data-arrival={arrival.kind}
           data-nav-type={navigationType}
         >
           <SkipLink />
@@ -395,8 +389,8 @@ export function GlobalShell() {
             </div>
           )}
           <div className="site-stage">
-            <AnimatePresence mode="popLayout" initial={false} custom={dir} onExitComplete={transition.endTransition}>
-              <motion.div key={routeKey} className="site-stage__route" custom={dir} variants={exitPlane} exit="exit">
+            <AnimatePresence mode="popLayout" initial={false} onExitComplete={transition.endTransition}>
+              <motion.div key={routeKey} className="site-stage__route" variants={exitPlane} exit="exit">
                 <RouteMain focusRef={focusRoute}>{outlet}</RouteMain>
               </motion.div>
             </AnimatePresence>

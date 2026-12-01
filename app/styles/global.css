@@ -89,8 +89,14 @@ h1, h2, p { margin: 0; font-weight: 600; }
    the incoming one while it fades and never takes input. */
 .site-stage { position: relative; z-index: 1; }
 .site-stage > [data-motion-pop-id] { z-index: 1; pointer-events: none; }
+/* R9 M2: the outgoing page's exit time; keep in step with ROUTE_EXIT_MS (GlobalShell) */
+.site-shell { --dur-exit: 200ms; }
+/* R9 M2: section -> section (`carry`): the masthead card is one persistent object,
+   so the leaving page's copy is hidden at once and only the incoming card shows
+   (its title retypes); otherwise the card fades twice, under the new one. */
+.site-shell[data-arrival="carry"] .site-stage > .site-stage__route[data-motion-pop-id] .cmh { visibility: hidden; }
 /* N5 round 2 (OPERATOR): one static plane. No route transforms: the outgoing
-   page fades out (GlobalShell, 240 ms ease-in, above the incoming page), the
+   page fades out (GlobalShell, opacity only, --dur-exit ease-in, above the incoming page), the
    incoming page is opaque from its first frame, and its pieces arrive after
    the lead (below). The stage clips sideways overflow (the Work card travel
    below); clip, not hidden: no scroll container, sticky keeps working. */
@@ -112,9 +118,11 @@ h1, h2, p { margin: 0; font-weight: 600; }
   /* Work's ground is grey, so the fade alone would read as "goes grey": the
      masthead card of a section leaving for Work slides out to its side
      (`data-card-exit`, GlobalShell). Work -> section mirrors it: the card
-     enters from its side (`data-enter`), then types. Work's content fades in. */
+     enters from its side (`data-enter`), then types. Work's content fades in.
+     R9 M2: the exit travel takes the page's exit time (ease-in, it leaves for
+     good), so the card is still on screen while it moves; the entry is ease-out. */
   .site-shell[data-card-exit] .site-stage > .site-stage__route[data-motion-pop-id] .cmh {
-    transition: translate var(--dur-plane) var(--ease-in);
+    transition: translate var(--dur-exit) var(--ease-in);
   }
   .site-shell[data-card-exit="left"] .site-stage > .site-stage__route[data-motion-pop-id] .cmh {
     translate: calc(-100% - var(--card-x, 48px)) 0;
@@ -127,6 +135,14 @@ h1, h2, p { margin: 0; font-weight: 600; }
   }
   .site-shell[data-arriving] .r11[data-motion="on"] .cmh[data-enter="right"][data-spawn]:not([data-seen="true"]) {
     transform: translateX(calc(100% + var(--card-x, 48px)));
+  }
+  /* R9 M2: Home / elsewhere -> section: the card arrives with a slight scale
+     (0.98 -> 1) and opacity over ~350 ms ease-out, ahead of the rest (index 0). */
+  .site-shell[data-arriving] .r11[data-motion="on"] .cmh[data-spawn]:not([data-enter]):not([data-seen="true"]) {
+    transform: scale(0.98);
+  }
+  .site-shell[data-arriving] .r11[data-motion="on"] .cmh[data-spawn]:not([data-enter]) {
+    transition-duration: 350ms !important;
   }
   .site-shell[data-arriving] .wv3 > * {
     animation: arrive-fade var(--dur-medium) var(--ease-out) var(--dur-arrive-lead) both;
@@ -196,12 +212,24 @@ h1, h2, p { margin: 0; font-weight: 600; }
   background-size: var(--grid-cell) var(--grid-cell);
   background-attachment: fixed;
 }
-:is(.studio-approach, .sv-index, .r11--products :is(.pv-scene, .pv-next)) {
+:is(.studio-approach, .sv-index) {
   background-image:
     linear-gradient(var(--grid-line-light) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-line-light) 1px, transparent 1px);
   background-size: var(--grid-cell) var(--grid-cell);
   background-attachment: fixed;
+}
+/* R9 M1: the Products scenes paint their own fixed grid on desktop only (the
+   desktop block cancels it again: the root carries the grid). On phones the fixed
+   .site-grid is the only grid; a second one slid against it. */
+@media (min-width: 1024px) {
+  .r11--products :is(.pv-scene, .pv-next) {
+    background-image:
+      linear-gradient(var(--grid-line-light) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line-light) 1px, transparent 1px);
+    background-size: var(--grid-cell) var(--grid-cell);
+    background-attachment: fixed;
+  }
 }
 
 /* R3 S5: the one visually-hidden utility (replaces six copies, S11) */
@@ -708,8 +736,8 @@ main { display: block; outline: none; }
 /* --- MTG05 R4-B06: Studio Approach disclosure, WrkOps chapter, motion -------
    Studio only. */
 .r11--studio {
-  /* ease-out with a long tail, for disclosures and reveals */
-  --studio-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  /* R9 M1: the house ease-out (was a duplicate literal), for disclosures and reveals */
+  --studio-ease: var(--ease-out);
 }
 
 /* === STUDIO-RESP T1 — responsive Studio (t_20261107_studiot1), what is left: >=768 type floors for the compact bar cells; touch-tablet 44px strip; phones: the Studio base size, the phone masthead geometry (see E-A-030 in the N4 dead-code audit), the .studio-art hairline rule and the shared footer stack. */
@@ -1054,7 +1082,7 @@ main { display: block; outline: none; }
 .studio-sphere:focus-visible { outline: 1px solid currentColor; outline-offset: 4px; }
 
 /* pathLength-normalised dashes: keep user-space strokes (beats the hairline rule) */
-.r11--studio .studio-art.wo-diagram path { vector-effect: none; stroke-width: 0.6px; }
+.r11--studio .studio-art.wo-diagram path { vector-effect: none; stroke-width: 0.5px; }
 
 /* WrkOps cubes: the top cube settles once armed, then floats while on screen (artworks.tsx data-armed / data-sep / data-live). */
 @media (prefers-reduced-motion: no-preference) {
@@ -1270,8 +1298,8 @@ main { display: block; outline: none; }
 /* N4 P-L: a non-current cell wipes to ink on hover (fine pointers) or keyboard focus; label and dot sit above the wipe.
    Reduced motion is covered by the global zero-duration rule above, so these carry no transition: none of their own. */
 .masthead--collapsing .cell:not([aria-current="page"])::before { content: ""; position: absolute; inset: 0; background: var(--ccdv-ink); transform: scaleY(0); transform-origin: bottom; transition: transform var(--dur-short) var(--ease-out); pointer-events: none; }
-.masthead--collapsing .cell:not([aria-current="page"]) .cell__label { z-index: 1; transition: color var(--dur-micro) ease; }
-.masthead--collapsing .cell:not([aria-current="page"]) .cell__dot { z-index: 1; transition: border-color var(--dur-micro) ease; }
+.masthead--collapsing .cell:not([aria-current="page"]) .cell__label { z-index: 1; transition: color var(--dur-micro) var(--ease-out); }
+.masthead--collapsing .cell:not([aria-current="page"]) .cell__dot { z-index: 1; transition: border-color var(--dur-micro) var(--ease-out); }
 @media (hover: hover) {
   .masthead--collapsing .cell:not([aria-current="page"]):hover::before { transform: scaleY(1); }
   .masthead--collapsing .cell:not([aria-current="page"]):hover .cell__label { color: var(--ccdv-panel); }
@@ -1359,7 +1387,7 @@ main { display: block; outline: none; }
    New Masthead V3.svg, a 1344 x 191 card, radius 12, on the Studio, Services
    and Products covers. Desktop: drawn in --cm (the cover's --u; Products'
    --u is x1.0667 its --pv), 48 from the frame's top and sides and widened by
-   the spread (--gx), so the left group (gear 24 / 52.67, pixel mark 102.27,
+   the spread (--gx), so the left group (gear 24 / 52.67, pixel mark 89.47 (R9 M1; was 102.27),
    title 362.66, meta) keeps to the left and `collapse` and the squares to the
    right. The SVG's text is outlined; here it is Victor Mono, sized on the
    drawn advance and baselines (title 74.88, underline 81.86 / 3.15, meta
@@ -1424,7 +1452,7 @@ main { display: block; outline: none; }
   }
   .cmh > * { position: absolute; }
   .cmh__gear { left: calc(24 * var(--cm)); top: calc(24 * var(--cm)); width: calc(52.67 * var(--cm)); height: calc(52.67 * var(--cm)); }
-  .cmh__pixel { left: calc(102.27 * var(--cm)); top: calc(24.18 * var(--cm)); width: calc(229.6 * var(--cm)); height: calc(52.48 * var(--cm)); }
+  .cmh__pixel { left: calc(89.47 * var(--cm)); /* R9 M1 (R9-D4): was 102.27, the gear-to-wordmark gap halved (25.6 to 12.8) */ top: calc(24.18 * var(--cm)); width: calc(229.6 * var(--cm)); height: calc(52.48 * var(--cm)); }
   .cmh__title {
     left: calc(362.66 * var(--cm));
     top: calc(19.97 * var(--cm));            /* baseline 74.88 */
@@ -1460,7 +1488,7 @@ main { display: block; outline: none; }
     display: grid;
     grid-template-columns: auto 1fr auto;
     align-items: center;
-    column-gap: calc(8 * var(--cm));
+    column-gap: calc(4 * var(--cm)); /* R9 M1 (R9-D4): was 8, the logo-wordmark gap halved */
     margin: calc(12 * var(--cm)) calc(var(--x0, 0px) + 12 * var(--cm)) 0;
     padding: calc(12 * var(--cm)) calc(12 * var(--cm)) calc(12 * var(--cm)); /* N6 R1 C1: the card ends under the meta lines (STUDIO_resp3) */
     border-radius: calc(8 * var(--cm));
@@ -1646,6 +1674,7 @@ main { display: block; outline: none; }
   box-sizing: border-box;
   min-width: 0;
   height: max(24px, calc(30 * var(--s)));
+  height: round(max(24px, calc(30 * var(--s))), 1px); /* R9 M1: whole px, so the 6 px dot sits on the pixel grid (a fractional height centred it on a half pixel); the line above is the fallback */
   margin: 0;
   padding: 0 0 0 calc(8.5 * var(--s));
   border: max(0.5px, calc(0.5 * var(--s))) solid var(--ccdv-purple-card);
@@ -1825,7 +1854,7 @@ main { display: block; outline: none; }
 .r11--studio[data-motion="on"] .bu[data-seen="true"] .bc--approach .bc__gear {
   animation:
     bc-gear-in 200ms var(--ease-out) 250ms both,
-    bc-gear-spin 600ms cubic-bezier(0.22, 0.7, 0.3, 1) 450ms both;
+    bc-gear-spin 600ms var(--ease-out) 450ms both;
 }
 @keyframes bc-tab-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
 @keyframes bc-gear-in { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
@@ -2466,7 +2495,7 @@ main { display: block; outline: none; }
    red stroke (non-scaling) around an unfilled cubie face; the stickers are red
    fill only, at fill-opacity 0 / 0.5 / 1 (set by RubikCube in every mode), so a
    blank sticker is empty inside the cubie frame */
-.rc path { stroke: var(--ccdv-red); stroke-width: 0.75; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.rc path { stroke: var(--ccdv-red); stroke-width: 0.5; /* R9 M1 (R9-D1): was 0.75 */ stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .rc .rc__body { fill: none; stroke-opacity: 1; }
 .rc .rc__sticker { fill: var(--ccdv-red); stroke: none; }
 .rc--shuffle { cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent; }
@@ -3125,16 +3154,35 @@ svg[data-landed] .sv-ws__wires[data-active="true"] .sv-ws__wire {
     opacity: 0;
   }
   .r11--home .hs__card[data-open] .hs__square--filled { opacity: 1; }
+  /* R9 M1 (image 177): the stripe squares are true squares, whole px (the lines above are the fallback) */
+  .r11--home .hs__square { flex: none; aspect-ratio: 1; }
+  .r11--home .hs__square--outline { width: round(calc(9.6 * var(--u)), 1px); height: round(calc(9.6 * var(--u)), 1px); }
+  .r11--home .hs__square--filled {
+    left: round(calc(24 * var(--u)), 1px);
+    top: round(calc(10.165 * var(--u)), 1px);
+    width: round(calc(10.67 * var(--u)), 1px);
+    height: round(calc(10.67 * var(--u)), 1px);
+  }
   /* the card: the whole link is the shape, sharp top-right corner */
   .r11--home .hs__link { border-radius: calc(4 * var(--u)) 0 calc(4 * var(--u)) calc(4 * var(--u)); overflow: hidden; }
   /* the Services cube and the Work gear draw past their tile */
   .r11--home .hs__tile { overflow: visible; padding: calc(16 * var(--u)); }
   .r11--home .hs__art svg { overflow: visible; }
-  .r11--home .hs__tile--gear :is(path, circle) { fill: none; stroke: var(--ccdv-ink); stroke-width: 1.25px; vector-effect: non-scaling-stroke; }
+  .r11--home .hs__tile--gear :is(path, circle) { fill: none; stroke: var(--ccdv-ink); stroke-width: 0.5px; vector-effect: non-scaling-stroke; } /* R9 M1 (R9-D1): was 1.25px */
+  /* R9 M1 (OPERATOR, images 174-176): the Home tiles are monochrome. The Services
+     cube is ink hairlines with ink stickers; the half-opacity tier is dropped (those
+     stickers go blank, so fewer are filled). The Services page cube stays red. The
+     Products hex's middle ring is the neutral light grey instead of green. */
+  .r11--home .hs__art .rc path { stroke: var(--ccdv-ink); }
+  .r11--home .hs__art .rc .rc__sticker { fill: var(--ccdv-ink); }
+  .r11--home .hs__art .rc .rc__sticker[fill-opacity="0.50"] { fill-opacity: 0; }
+  .r11--home .hs__art .pmt__mid { fill: var(--ccdv-light); }
+  .r11--home .hs__art .pmt__inner { stroke: var(--ccdv-panel); }
   @media (prefers-reduced-motion: no-preference) {
-    .r11--home .hs__body { transition: height var(--dur-short) var(--ease-out); }
-    .r11--home .hs__label-card { transition: top var(--dur-short) var(--ease-out), left var(--dur-short) var(--ease-out), right var(--dur-short) var(--ease-out), height var(--dur-short) var(--ease-out); }
-    .r11--home .hs__square--filled { transition: opacity var(--dur-micro) linear; }
+    /* R9 M1 (OPERATOR, image 173): the Home card opens and closes about 1.5x slower, on ease-out */
+    .r11--home .hs__body { transition: height calc(var(--dur-short) * 1.5) var(--ease-out); }
+    .r11--home .hs__label-card { transition: top calc(var(--dur-short) * 1.5) var(--ease-out), left calc(var(--dur-short) * 1.5) var(--ease-out), right calc(var(--dur-short) * 1.5) var(--ease-out), height calc(var(--dur-short) * 1.5) var(--ease-out); }
+    .r11--home .hs__square--filled { transition: opacity calc(var(--dur-micro) * 1.5) var(--ease-out); }
   }
 }
 
@@ -4048,7 +4096,7 @@ button.pv-card { cursor: pointer; }
   --cc-r: calc(16 * var(--pv));
   --cc-m: max(10px, calc(24 * var(--pv)));
   --cc-move: 1s; /* N6 R2: = MOTION.deck */
-  --cc-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --cc-ease: var(--ease-out); /* R9 M1: was ease-in-out */
   color: var(--ccdv-panel);
 }
 .r11--ccos :is(p, dl, dd) { margin: 0; }
@@ -4236,7 +4284,7 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
   text-anchor: middle;
   dominant-baseline: central;
 }
-.cc-map__wye { fill: none; stroke: #D9D9D9; stroke-width: 1.72; }
+.cc-map__wye { fill: none; stroke: #D9D9D9; stroke-width: 0.5; vector-effect: non-scaling-stroke; } /* R9 M1 (R9-D1): was 1.72 user units */
 .cc-map__thin,
 .cc-map__solid { transition: opacity 0.35s var(--sm-ease); }
 .cc-map__core[data-selected="true"] .cc-map__thin,
@@ -4740,7 +4788,7 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
   --wv3-t: max(11px, calc(12.8 * var(--u)));
   --wv3-gap: calc(24 * var(--u));
   --wv3-move: 1s; /* N6 R2: = MOTION.deck */
-  --wv3-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --wv3-ease: var(--ease-out); /* R9 M1: was ease-in-out */
   --sm-rise: calc(16 * var(--u));
   --sm-ease: var(--ease-out);
   position: relative;

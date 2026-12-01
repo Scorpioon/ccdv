@@ -10,7 +10,7 @@
 
    Rules — the engine never does anything else:
      1  a move is a quarter turn (90 deg) of one layer or of the whole cube,
-        about one axis, on a cubic ease-in-out; nothing slides diagonally,
+        about one axis, on the house ease-out (R9 M1); nothing slides diagonally,
         nothing resizes;
      2  a new CATEGORY turns the whole cube once: a later category about the
         vertical (sideways), an earlier one about the horizontal (a tumble);
@@ -28,6 +28,7 @@
 import { useEffect, useRef } from "react";
 import { IDENT, apply, mul, rotX, rotY, type Mat3 } from "../marks/StudioMobileOrbit";
 import { useVisibleLoop } from "../studio/artworks";
+import { easeOut } from "../../motion/tokens";
 import { indexGrids } from "../../data/servicesVoxels";
 import type { VoxelGrid } from "../../data/servicesVoxels";
 /* R4 S3, A1: three modes.
@@ -92,7 +93,8 @@ const GAP_S = 0.05; // s between two moves
 const LEAN = { x: 0.35, y: 0.5 }; // rad (~20 / ~28 deg), A12: the pointer turns it clearly
 const SPRING = { k: 30, c: 11 }; // critically damped: smooth, no wobble
 
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+/* R9 M1 (OPERATOR): the house ease-out (was a cubic ease-in-out) */
+const ease = easeOut;
 const same = (a: V, b: V) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 const rotAxis = (axis: Axis, a: number) => (axis === 0 ? rotX(a) : rotY(a));
 /* the exact quarter turn of rotAxis(axis, s * PI / 2) */
@@ -307,6 +309,7 @@ export function RubikCube({
   zone = ".sv-ix",
   mode = "grid",
   service = 0,
+  pace = 1,
 }: {
   /** grid mode: the selected service's face and the two others (top, right) */
   front?: VoxelGrid;
@@ -318,6 +321,8 @@ export function RubikCube({
   mode?: RubikMode;
   /** pattern mode: the service index 0..2 within the category; a change plays 4 random moves */
   service?: number;
+  /** R9 M1: a multiplier on every move's duration (Home runs the cube slower; default 1) */
+  pace?: number;
   reduced: boolean;
   className?: string;
   /** the pose at rest and the pointer's home (copied, never mutated) */
@@ -478,7 +483,7 @@ export function RubikCube({
       }
       let angle = 0;
       if (s.move) {
-        const t = Math.min(1, (clock - s.t0) / s.move.dur);
+        const t = Math.min(1, (clock - s.t0) / (s.move.dur * pace));
         angle = (Math.PI / 2) * ease(t);
         if (t >= 1) {
           finish(s.cubies, s.move);

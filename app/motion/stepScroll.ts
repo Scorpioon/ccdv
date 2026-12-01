@@ -25,7 +25,7 @@
    1.67 screens, takes about 1.17 s). */
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
-import { MOTION } from "./tokens";
+import { MOTION, easeOut } from "./tokens";
 
 const DESKTOP = "(min-width: 1024px)";
 const STEP_S = MOTION.step / 1000; // N6 R2 paced reading: was MOTION.long (0.7 s)
@@ -35,9 +35,9 @@ const QUIET_MS = 180; // wheel silence that ends a gesture
 const SETTLE_MS = 150; // scroll silence before a stray offset is settled
 const EDGE = 2; // px tolerance on a rest point
 
-/* N6 R2: ease-in-out quad (peak speed 2x the average; the cubic's 3x read as a
-   snap) */
-const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+/* R9 M1 (OPERATOR): every step uses the house ease-out (EASE.out, the CSS
+   --ease-out), replacing the N6 R2 ease-in-out quad. */
+const ease = easeOut;
 
 type Segment = { start: number; end: number; next: number | null };
 

@@ -51,7 +51,7 @@
   --grid-line-light: rgb(242 242 242 / 0.05); /* on ink */
 
   /* R3 S3: one stroke for every illustration (data-illo) */
-  --stroke-illustration: 1px;
+  --stroke-illustration: 0.5px; /* R9 M1 (R9-D1): Figma 0.5 for art and lines (was 1px) */
   --stroke-illustration-fine: 0.5px;
 
   /* --- band stripes, top to bottom (Home) ------------------------------ */
@@ -84,7 +84,7 @@
   --dur-route: 320ms; /* N6 R2: MOTION.routeOut / arriveLead */
   --dur-plane: 420ms; /* R3 S1: MOTION.routePlane, the plane change (exit + grid ground) */
   --dur-arrive-lead: 140ms; /* R3 S4: MOTION.arriveLead2, the arrival lead */
-  --stagger: 50ms;
+  --stagger: 25ms; /* R9 M1: 20-25 ms per list item (was 50) */
   --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);

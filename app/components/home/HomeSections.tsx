@@ -38,6 +38,7 @@ function ServicesCubeTile({ className }: { className?: string }) {
         reduced={reduced}
         rest={CUBE_REST}
         interactive={false}
+        pace={1.5}
       />
     </span>
   );
