@@ -10,16 +10,15 @@ import { BREAKPOINTS, useMedia } from "../../motion/media";
    chip, headline, body), all four figures animating; the tab rows are not
    shown (CSS). Phones keep PRODUCTS_responsive_v2.svg (y585..1419): rows, one
    panel per topic.
-   R9 M6 (OPERATOR): no cube on phones; the topic shows its figure, then the
-   \\Our Software Code chip, then its copy. The section's own h2 chip stays in
-   the DOM (the tablist is named by it) but is visually hidden below 1024
-   (CSS); the visible chip is the aria-hidden `.pv-topic__section` copy inside
-   each topic, so it sits between that topic's figure and copy and slides with
-   the track (APPROXIMATION: one chip per topic, not one fixed chip).
-   P4 (OPERATOR): on phones the topics are one horizontal track under the rows,
-   translated by the selected index (`--sel`, CSS): the selected topic slides
-   in and the content below moves with it. The topics that are not selected
-   are inert there; on desktop all four stay live and in place.
+   R9 M6 (OPERATOR): no cube on phones.
+   R10 M4 (OPERATOR): phones read figure, then the green block (the h2 chip as
+   the list's header strip, then the rows), then the copy. The figures are
+   their own aria-hidden track above the h2 (`.pv-code__arts`); a topic renders
+   its own figure only when `wide`, so none is doubled.
+   P4 (OPERATOR): on phones the figures and the copy are two horizontal tracks,
+   translated by the selected index (`--sel`, on the section, CSS) with one
+   transition. The topics that are not selected are inert there; on desktop
+   all four stay live and in place.
 
    Every selection — a click, or the arrow / Home / End keys, re-selecting the
    current row included — asks the route for a new lit pattern (`onSelect`).
@@ -57,7 +56,19 @@ export function ProductsSoftwareCode({
   };
 
   return (
-    <section className="pv-code" aria-labelledby="pv-code-title">
+    <section className="pv-code" aria-labelledby="pv-code-title" style={{ "--sel": selected } as CSSProperties}>
+      {wide ? null : (
+        <div className="pv-code__arts" aria-hidden="true">
+          {PRODUCTS_TOPICS.map((topic, i) => (
+            <div key={topic.key} className="pv-code__art">
+              <div className="pv-topic__art">
+                <ProductsTopicArt topic={topic.key} active={i === selected} reduced={reduced} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       <Chip tone="lilac" as="h2" id="pv-code-title" className="pv-chip pv-code__title">
         {"\\\\Our Software Code"}
       </Chip>
@@ -89,7 +100,7 @@ export function ProductsSoftwareCode({
         ))}
       </div>
 
-      <div className="pv-code__topics" style={{ "--sel": selected } as CSSProperties}>
+      <div className="pv-code__topics">
         {PRODUCTS_TOPICS.map((topic, i) => (
           <div
             key={topic.key}
@@ -102,15 +113,12 @@ export function ProductsSoftwareCode({
             /* P4: on phones only the selected topic is reachable; desktop keeps all four live */
             inert={!wide && i !== selected}
           >
-            <div className="pv-topic__art">
-              <ProductsTopicArt topic={topic.key} active={wide || i === selected} reduced={reduced} />
-            </div>
-            {/* R9 M6: phones only (CSS): the section chip between the figure and the copy */}
-            <div className="pv-topic__section" aria-hidden="true">
-              <Chip tone="lilac" as="p" className="pv-chip">
-                {"\\\\Our Software Code"}
-              </Chip>
-            </div>
+            {/* R10 M4: desktop only; phones draw the figure in the .pv-code__arts track */}
+            {wide ? (
+              <div className="pv-topic__art">
+                <ProductsTopicArt topic={topic.key} active reduced={reduced} />
+              </div>
+            ) : null}
             <Chip tone="lilac" as="h3" id={`pv-label-${topic.key}`} className={`pv-chip pv-topic__label${wide ? "" : " sr-only"}`}>
               {topic.label ? `\\\\${topic.label}` : PENDING}
             </Chip>

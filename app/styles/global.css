@@ -3357,7 +3357,6 @@ svg[data-landed] .sv-ws__wires[data-active="true"] .sv-ws__wire {
   border: var(--pv-line) solid var(--ccdv-green);
   border-top-right-radius: calc(12.09 * var(--pv));
 }
-.pv-topic__section { display: none; } /* R9 M6: phones only (below 1024) */
 .pv-topic__headline[data-pending] { opacity: 0.4; }
 
 /* Products rail */
@@ -3546,6 +3545,9 @@ button.pv-card { cursor: pointer; }
   margin: calc(34.4 * var(--pcu)) 0 0;
   padding: 0;
   list-style: none;
+  /* R10 M4: a folding card is never the scroll anchor, so the page does not
+     move under the finger while a card above the anchor grows or shrinks */
+  overflow-anchor: none;
 }
 .pv-pcards__item { margin: 0; padding: 0; min-width: 0; }
 .pv-pcard { display: flex; flex-direction: column; gap: calc(8 * var(--pcu)); min-width: 0; }
@@ -3586,26 +3588,31 @@ button.pv-card { cursor: pointer; }
 .pv-pcard__gear { flex: none; width: calc(11 * var(--pcu)); height: calc(11 * var(--pcu)); }
 .pv-pcard__v { display: inline-block; margin-left: auto; line-height: 1; }
 .pv-pcard__toggle[aria-expanded="true"] > .pv-pcard__v { rotate: 180deg; }
-/* the body folds by grid rows (0fr -> 1fr), inert and hidden when closed */
-.pv-pcard__fold { display: grid; grid-template-rows: 0fr; visibility: hidden; }
-.pv-pcard__fold[data-open] { grid-template-rows: 1fr; visibility: visible; }
+/* the body folds by grid rows (0fr -> 1fr) and fades, inert and hidden when
+   closed. R10 M4 (OPERATOR): the Work phone disclosure pattern (.wv3p-disclosure):
+   rows and opacity on one duration and ease-out both ways, visibility held only
+   on close, the inner part clipped (not a scroll container) */
+.pv-pcard__fold { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; }
+.pv-pcard__fold[data-open] { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
 .pv-pcard__fold-in {
   display: flex;
   flex-direction: column;
   gap: calc(8 * var(--pcu));
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
 }
 @media (prefers-reduced-motion: no-preference) {
   .pv-pcard__v { transition: rotate var(--dur-short) var(--ease-out); }
   .pv-pcard__fold {
     transition:
       grid-template-rows var(--dur-medium) var(--sm-ease),
+      opacity var(--dur-medium) var(--sm-ease),
       visibility 0s linear var(--dur-medium);
   }
   .pv-pcard__fold[data-open] {
     transition:
       grid-template-rows var(--dur-medium) var(--sm-ease),
+      opacity var(--dur-medium) var(--sm-ease),
       visibility 0s linear 0s;
   }
 }
@@ -4063,37 +4070,31 @@ button.pv-card { cursor: pointer; }
   .pv-cover__whois .pv-cover__chip { margin-bottom: calc(12 * var(--k)); }
   .pv-cover__whois p + p { margin-top: calc(12 * var(--k)); }
 
-  /* four rows of 22.6, the track 47.95 below (art 334 x 245 centred, then the
-     section chip, headline 28.16 / 35.2, body 17.6 / 22; R3 S10: no pager; was
-     four 18 squares across 334). Rows keep a 24px floor (target size; the
-     source draws 22.6). R9 M6: no cube. The section's h2 chip is visually hidden
-     here (still the tablist's name); the visible chip is each topic's
-     .pv-topic__section. */
+  /* R10 M4 (OPERATOR): the figure (art 334 x 245 centred), 16 below it the
+     green block (the h2 chip as the list's header strip, as the Service Index
+     title, then four rows of 22.6), the copy track 47.95 below (headline
+     28.16 / 35.2, body 17.6 / 22; R3 S10: no pager). Rows keep a 24px floor
+     (target size; the source draws 22.6). R9 M6: no cube. */
   .pv-code { display: flex; flex-direction: column; margin-top: calc(28 * var(--k)); padding: 0 calc(28 * var(--k)); }
   .pv-code__tabs { position: relative; z-index: 1; }
-  .pv-code__title {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  /* P4 (OPERATOR): the topics are one horizontal track under the rows, the
-     screen's width each (the .pv-topic column centred in it), translated by the
-     selected index (--sel, set by ProductsSoftwareCode). The track bleeds to the
-     screen's edges (100cqw; the `main.pv` clips at them) and the content below
-     moves with it. The row names the topic, so the panel's own label chip is for
-     assistive tech only (desktop shows all four with their chips, CORR04). */
+  .pv-code__title { margin-top: calc(16 * var(--k)); min-height: max(24px, calc(30 * var(--s))); }
+  /* P4 (OPERATOR): the figures (.pv-code__arts, aria-hidden) and the copy
+     (.pv-code__topics) are two horizontal tracks, the screen's width per topic
+     (the column centred in it), both translated by the selected index (--sel,
+     set on .pv-code by ProductsSoftwareCode) with one transition. The tracks
+     bleed to the screen's edges (100cqw; the `main.pv` clips at them). The row
+     names the topic, so the panel's own label chip is for assistive tech only
+     (desktop shows all four with their chips, CORR04). */
+  .pv-code__arts,
   .pv-code__topics {
     display: flex;
     align-items: flex-start;
     width: 100cqw;
-    margin: calc(47.95 * var(--k)) calc(50% - 50cqw) 0;
+    margin: 0 calc(50% - 50cqw);
     translate: calc(-100% * var(--sel, 0)) 0;
   }
+  .pv-code__topics { margin-top: calc(47.95 * var(--k)); }
+  .pv-code__art,
   .pv-topic {
     flex: 0 0 100%;
     min-width: 0;
@@ -4101,6 +4102,7 @@ button.pv-card { cursor: pointer; }
     padding-inline: calc(50cqw - 167 * var(--k));
   }
   @media (prefers-reduced-motion: no-preference) {
+    .pv-code__arts,
     .pv-code__topics { transition: translate var(--dur-medium) var(--sm-ease); }
   }
   /* R3 S11: the label's hidden state is the .sr-only class (ProductsSoftwareCode, below 1024) */
@@ -4113,9 +4115,6 @@ button.pv-card { cursor: pointer; }
     height: calc(222.4 * var(--k));
     translate: -50% -50%;
   }
-  /* R9 M6: the \\Our Software Code chip between the figure and the copy */
-  .pv-topic__section { display: block; margin-top: calc(16 * var(--k)); }
-  .pv-topic__section .chip { display: flex; width: max-content; }
   .pv-topic__headline {
     margin-top: calc(16 * var(--k));
     font-size: calc(28.16 * var(--k));
