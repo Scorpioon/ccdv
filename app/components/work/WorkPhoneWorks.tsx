@@ -3,12 +3,13 @@ import { WorkArchiveCard } from "./WorkArchiveCard";
 import { ARCHIVE_GROUP_YEARS, DEFAULT_OPEN_YEAR, FUTURE_YEARS, type ArchiveRow } from "../../data/workProjects";
 
 /* N4 P-J (OPERATOR, WORK V3_responsive2 y764..2108): All works on phones and
-   tablets. Between two rules, the full-width `All works` label; then one
-   group per year, in the archive's order (2027 first, dimmed as on desktop):
-   the year's white box, then its cards (WorkArchiveCard). Every group carries
-   its year (the artboard's first group has none; read as an omission). The
-   filters are the archive's.
-   N4 P-K: the year boxes stay white; the label box is gray (CSS).
+   tablets. One separator line (CSS), then one group per year, in the archive's
+   order (2027 first, dimmed as on desktop): the year's gray box, then its cards
+   (WorkArchiveCard). Every group carries its year (the artboard's first group
+   has none; read as an omission). The filters are the archive's.
+   M7 2: the boxed `All works` heading is gone; its name stays as a visually
+   hidden h2 (.sr-only) that labels the section.
+   M7 3: the year box is full width and gray (CSS), and the whole box is the toggle.
    N6 R1 B2: each year's box is a disclosure with a rotating v; its cards fold
    under it. R3 S9: only DEFAULT_OPEN_YEAR (2026) starts open; 2027 (FUTURE_YEARS) stays
    dimmed but its toggle works like any other. W3 (OPERATOR): the year head has
@@ -57,11 +58,10 @@ export function WorkPhoneWorks({ rows }: { rows: ArchiveRow[] }) {
 
   return (
     <section className="wv3p-section" aria-labelledby="wv3p-works-title">
-      <div className="wv3p-label">
-        <h2 className="wv3p-label__box wv3p-label__box--wide" id="wv3p-works-title">
-          All works
-        </h2>
-      </div>
+      <h2 className="sr-only" id="wv3p-works-title">
+        All works
+      </h2>
+      <div className="wv3p-label" aria-hidden="true" />
 
       {groups.length === 0 ? (
         <p className="wv3p-empty">[ No projects for this filter ]</p>

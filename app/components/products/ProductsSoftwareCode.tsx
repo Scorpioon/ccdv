@@ -2,20 +2,20 @@ import { useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { Chip } from "../studio/studioMarks";
 import { ProductsTopicArt } from "./ProductsArtwork";
-import { LitCube, type LitPattern } from "./LitCube";
 import { PENDING, PRODUCTS_TOPICS } from "../../data/productsContent";
 import { BREAKPOINTS, useMedia } from "../../motion/media";
 
 /* \\Our Software Code. CORR04 (OPERATOR): desktop is back to
    PRODUCTS_v2.svg's four columns — every topic side by side (figure, label
    chip, headline, body), all four figures animating; the tab rows are not
-   shown (CSS). The lit cube there is the hero cube only (one cube on
-   desktop), so the LitCube below is hidden. Phones keep
-   PRODUCTS_responsive_v2.svg (y585..1419): rows, one panel
-   (figure, headline, body) — and the LitCube is the
-   page's one cube, drawn first with the chip and rows over its foot, as the
-   Studio sphere / Services voxel face sit behind their selectors (CSS order;
-   it holds nothing focusable, so reading order is unchanged).
+   shown (CSS). Phones keep PRODUCTS_responsive_v2.svg (y585..1419): rows, one
+   panel per topic.
+   R9 M6 (OPERATOR): no cube on phones; the topic shows its figure, then the
+   \\Our Software Code chip, then its copy. The section's own h2 chip stays in
+   the DOM (the tablist is named by it) but is visually hidden below 1024
+   (CSS); the visible chip is the aria-hidden `.pv-topic__section` copy inside
+   each topic, so it sits between that topic's figure and copy and slides with
+   the track (APPROXIMATION: one chip per topic, not one fixed chip).
    P4 (OPERATOR): on phones the topics are one horizontal track under the rows,
    translated by the selected index (`--sel`, CSS): the selected topic slides
    in and the content below moves with it. The topics that are not selected
@@ -29,11 +29,9 @@ import { BREAKPOINTS, useMedia } from "../../motion/media";
    selector. R3 S6: topic labels carry no leading backslashes in the data; the
    desktop chip prepends them here. */
 export function ProductsSoftwareCode({
-  pattern,
   onSelect,
   reduced,
 }: {
-  pattern: LitPattern;
   onSelect: () => void;
   reduced: boolean;
 }) {
@@ -91,8 +89,6 @@ export function ProductsSoftwareCode({
         ))}
       </div>
 
-      <LitCube className="pv-code__cube" pattern={pattern} />
-
       <div className="pv-code__topics" style={{ "--sel": selected } as CSSProperties}>
         {PRODUCTS_TOPICS.map((topic, i) => (
           <div
@@ -108,6 +104,12 @@ export function ProductsSoftwareCode({
           >
             <div className="pv-topic__art">
               <ProductsTopicArt topic={topic.key} active={wide || i === selected} reduced={reduced} />
+            </div>
+            {/* R9 M6: phones only (CSS): the section chip between the figure and the copy */}
+            <div className="pv-topic__section" aria-hidden="true">
+              <Chip tone="lilac" as="p" className="pv-chip">
+                {"\\\\Our Software Code"}
+              </Chip>
             </div>
             <Chip tone="lilac" as="h3" id={`pv-label-${topic.key}`} className={`pv-chip pv-topic__label${wide ? "" : " sr-only"}`}>
               {topic.label ? `\\\\${topic.label}` : PENDING}

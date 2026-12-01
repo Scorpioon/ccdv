@@ -2,7 +2,8 @@
    general object engine (objectEngine.ts) in place of FloatingCube on desktop.
    A floppy disk (objects.ts). Same svg, same `.pv-float` classes and same lit
    pattern as FloatingCube, so the layer's pose logic (products.tsx, global.css)
-   is untouched. The phone cover keeps FloatingCube.
+   is untouched. R9 M6: the phone cover mounts it too (ProductsCover, sized by
+   `.pv-cover__cube`); FloatingCube is no longer mounted by /products.
    Each step (stepFloatingObject) turns the object one full 360 deg about its own
    vertical axis (object Y), eased over the step's duration, with a small tumble
    about the screen's horizontal that peaks mid-step; it always lands back on the

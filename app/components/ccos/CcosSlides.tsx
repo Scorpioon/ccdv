@@ -295,7 +295,7 @@ export function CcosLocalSlide({ current, reduced }: { current: boolean; reduced
    detail given most of the width (CORR01: "let this table breathe").
    R8 M4 (OPERATOR, Frame 704): phones and tablets get a card carousel instead
    (CcosExplainerCards): seven floppy-disk cards, one per core, the next one
-   peeking at the edge, swiped like Studio's Build rail; the carousel and the
+   peeking at the edge (R9 M8: a 3D cover-flow stack, see global.css), swiped like Studio's Build rail; the carousel and the
    map share the one selected core, so swiping a card selects that core for the
    whole deck. The chip list and its tap-to-open card are gone (P2 CORR03). */
 export function CcosExplainerSlide({
@@ -417,7 +417,7 @@ function barTone(hex: string): "light" | "ink" {
 
 /* R8 M4 (OPERATOR, Frame 704): the phone carousel. Same mechanics as Studio's
    BuildScene: the index lives here (derived from the shared core), useRailSwipe
-   is the finger, CSS moves the track from --i / --drag, Left/Right on the
+   is the finger, CSS places each card from --n / --i / --drag (R9 M8 cover-flow), Left/Right on the
    focused track, seven dots. */
 function CcosExplainerCards({
   reduced,
@@ -463,7 +463,9 @@ function CcosExplainerCards({
                 aria-roledescription="slide"
                 aria-label={`${core.name}, ${i + 1} of ${count}`}
                 data-tone={barTone(core.color)}
-                style={{ "--bar": core.color } as CSSProperties}
+                data-state={i === index ? "active" : Math.abs(i - index) === 1 ? "near" : "far"}
+                inert={i !== index}
+                style={{ "--bar": core.color, "--n": i } as CSSProperties}
               >
                 <div className="cc-fl__bar">
                   {core.id === "ccos" ? (
@@ -474,25 +476,31 @@ function CcosExplainerCards({
                   <h3 className="cc-fl__name">{core.name}</h3>
                 </div>
                 <div className="cc-fl__body" data-deck-scroll>
-                  <p className="cc-fl__label">Main Area</p>
+                  <p className="cc-fl__label">Main Area:</p>
                   <p className="cc-fl__area">{dash(core.area)}</p>
                   <div className="cc-fl__text">
                     {core.description.map((line) => (
                       <p key={line}>{dash(line)}</p>
                     ))}
                   </div>
-                  <p className="cc-fl__label">Actual Features</p>
-                  <ul className="cc-fl__list">
-                    {core.features.map((line) => (
-                      <li key={line}>{dash(line)}</li>
-                    ))}
-                  </ul>
-                  <p className="cc-fl__label">Roadmap</p>
-                  <ul className="cc-fl__list">
-                    {core.roadmap.map((line) => (
-                      <li key={line}>{dash(line)}</li>
-                    ))}
-                  </ul>
+                  <div className="cc-fl__cols">
+                    <div>
+                      <p className="cc-fl__label">[ Actual Features ]</p>
+                      <ul className="cc-fl__list">
+                        {core.features.map((line) => (
+                          <li key={line}>{dash(line)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div>
+                      <p className="cc-fl__label">[ Roadmap ]</p>
+                      <ul className="cc-fl__list">
+                        {core.roadmap.map((line) => (
+                          <li key={line}>{dash(line)}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
                 </div>
               </article>
             ))}

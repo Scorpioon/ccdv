@@ -36,25 +36,26 @@ export function meta() {
    out of Home, falls back on `collapse`) and its cover spawns like Studio's
    (useSceneReveal, armed before the first paint).
 
-   The lit pattern lives here: one cube shows it — the desktop layer cube, or
-   on phones the cover's cube (and the lit cube behind the topic rows). The
-   server renders DEFAULT_LIT; the client rolls a random one once mounted and a
-   new one on every topic selection.
+   The lit pattern lives here: one object shows it — the desktop layer object,
+   or on phones the cover's object. The server renders DEFAULT_LIT; the client
+   rolls a random one once mounted and a new one on every topic selection.
 
-   B1 (t_20261126_ccdvn6polish, single instance): exactly one FloatingCube is
-   mounted at a time. On desktop it is the one persistent cube, in a sticky
+   B1 (t_20261126_ccdvn6polish, single instance): exactly one FloatingObject is
+   mounted at a time. On desktop it is the one persistent object, in a sticky
    layer that is the first child of the route (`.pv-cube-layer`, global.css),
    not one copy per scene: `.site-shell`'s container-type makes it the
    containing block for position: fixed, so the earlier fixed copies scrolled
-   with the page and each was clipped to its own scene. The cube takes its side
-   pose (`data-cube="side"` on the layer) once the module's top passes the
+   with the page and each was clipped to its own scene. The object takes its
+   side pose (`data-cube="side"` on the layer) once the module's top passes the
    screen's middle (a scroll check, written only on change).
-   Every step tilts the cube and changes its lit faces half-way (A10, useStepScroll
-   `onStep`); no kick on landing. Below 1024 the cover renders the cube instead
-   (ProductsCover).
-   R8 M7a (OPERATOR): on desktop the layer now draws FloatingObject (the object
-   engine's objects: floppy, CD, USB, DNA, M7b) instead of FloatingCube; phones keep the
-   cover's FloatingCube. */
+   Every step turns the object and changes its lit faces half-way (A10,
+   useStepScroll `onStep`); no kick on landing. Below 1024 the cover renders it
+   instead (ProductsCover).
+   R8 M7a (OPERATOR): the layer draws FloatingObject (the object engine's
+   objects: floppy, CD, USB, DNA, M7b).
+   R9 M6 (OPERATOR): phones mount the same FloatingObject in the cover; there is
+   no layer or pose there, and the scroll check below only morphs the object
+   (objectAt / showFloatingObject). */
 export default function Products() {
   const { reduced } = useMotionPolicy();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -142,8 +143,9 @@ export default function Products() {
      it sets the pose, uses the default duration (--pose-ms removed). A timer
      re-checks once the step ends, in case it was cut short. */
   useEffect(() => {
+    /* R9 M6: on phones there is no layer (the cover mounts the object), so only
+       the object check below runs */
     const layer = cubeRef.current;
-    if (!layer) return;
     let frame = 0;
     let timer = 0;
     let first = true;
@@ -151,7 +153,7 @@ export default function Products() {
       frame = 0;
       if (performance.now() < stepUntil.current) return;
       const pose = poseAt(window.scrollY);
-      if (pose && layer.dataset.cube !== pose) {
+      if (layer && pose && layer.dataset.cube !== pose) {
         layer.style.removeProperty("--pose-ms");
         layer.dataset.cube = pose;
       }
@@ -191,7 +193,7 @@ export default function Products() {
            cover cube did, so the reveal's transition never replaces the
            cube's own pose transition (translate, scale) */
         <div className="pv-cube-layer" ref={cubeRef} aria-hidden="true" data-spawn data-art="" style={index(4)}>
-          {/* R8 M7a (OPERATOR): the object engine (floppy, CD, USB, DNA) replaces the cube here (phones keep the cube, ProductsCover) */}
+          {/* R8 M7a (OPERATOR): the object engine (floppy, CD, USB, DNA); phones mount it in ProductsCover (R9 M6) */}
           <FloatingObject className="pv-float" pattern={pattern} reduced={reduced} object={objectId} />
         </div>
       )}
@@ -199,11 +201,11 @@ export default function Products() {
       <main className="pv">
         <h1 className="sr-only">Products</h1>
 
-        <ProductsCover pattern={pattern} reduced={reduced} />
+        <ProductsCover pattern={pattern} reduced={reduced} object={objectId} />
 
         <span className="pin-snap" aria-hidden="true" />
         <div className="pv-scene" data-module ref={moduleRef}>
-          <ProductsSoftwareCode pattern={pattern} onSelect={reroll} reduced={reduced} />
+          <ProductsSoftwareCode onSelect={reroll} reduced={reduced} />
         </div>
 
         <span className="pin-snap" aria-hidden="true" />

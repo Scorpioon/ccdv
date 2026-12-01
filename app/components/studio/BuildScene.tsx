@@ -7,11 +7,13 @@
    caption capsule 260.67 x 66 (rx 10) sits 12 inside its lower edge. No card titles, no light lower half (E06/E07/E08). Figures: three
    cubes, the five-column info panel, the gear conveyor, each in its card
    window (artworks.tsx BUILD_FRAMES).
-   Desktop: a row at the original's x (CSS). Phones: a controlled carousel
-   (R3 S7: index in state, the track moved by css translate, swipe by
-   useRailSwipe; the next card peeks at the edge; three dots; Left/Right on the
-   focused track). The intro and the rail are two one-screen steps on phones
-   (`.step`, display: contents from 1024). The page never scrolls sideways.
+   Desktop: a row at the original's x (CSS). Phones: one step with the chip
+   above one controlled carousel (R3 S7: index in state, the track moved by css
+   translate, swipe by useRailSwipe; the next slide peeks at the edge; a dot per
+   slide). The slides are the intro card, the three Build cards and the closing
+   "See our services" card (R9 M9). The phone-only slides and the desktop-only
+   copy paragraphs and CTA are display: none at the other width. The page never
+   scrolls sideways.
    R8 M1 (OPERATOR): on desktop the block is one screen tall and `.bu__frame`
    is the centred 536u drawing; it holds the Build hairlines (BuildConnectors,
    first child, behind the content). Below 1024 the frame is display: contents.
@@ -26,10 +28,13 @@ import { BUILD_CARDS, BUILD_INTRO } from "../../data/studioApproach";
 import { index } from "../../motion/studioMotion";
 import { useRailSwipe } from "../../motion/useRailSwipe";
 
+/* intro slide, three Build cards, closing slide */
+const SLIDE_COUNT = BUILD_CARDS.length + 2;
+
 export function BuildScene({ reduced }: { reduced: boolean }) {
   const [current, setCurrent] = useState(0);
-  const go = (to: number) => setCurrent(Math.min(BUILD_CARDS.length - 1, Math.max(0, to)));
-  const swipe = useRailSwipe({ count: BUILD_CARDS.length, index: current, setIndex: go, reduced });
+  const go = (to: number) => setCurrent(Math.min(SLIDE_COUNT - 1, Math.max(0, to)));
+  const swipe = useRailSwipe({ count: SLIDE_COUNT, index: current, setIndex: go, reduced });
 
   const art: Record<(typeof BUILD_CARDS)[number]["key"], ReactNode> = {
     cubes: <ThreeCubes reduced={reduced} frame={BUILD_FRAMES.cubes} />,
@@ -58,48 +63,66 @@ export function BuildScene({ reduced }: { reduced: boolean }) {
           ))}
           <CtaChip to="/services" label="See our services" arrow={"↗"} spawn />
         </div>
-      </div>
 
-      <div className="bu__rail step step--phone" data-module>
-      <div className="bu__cards-wrap" ref={swipe.ref} style={swipe.style}>
-        <div
-          className="bu__cards"
-          role="group"
-          aria-roledescription="carousel"
-          aria-label="WrkOps practice"
-          tabIndex={0}
-          onKeyDown={onKeyDown}
-        >
-          {BUILD_CARDS.map((card, i) => (
+        <div className="bu__cards-wrap" ref={swipe.ref} style={swipe.style}>
+          <div
+            className="bu__cards"
+            role="group"
+            aria-roledescription="carousel"
+            aria-label="WrkOps practice"
+            tabIndex={0}
+            onKeyDown={onKeyDown}
+          >
             <article
-              key={card.key}
-              className="bu__card"
+              className="bu__card bu__slide bu__slide--intro"
               role="group"
               aria-roledescription="slide"
-              aria-label={`${i + 1} of ${BUILD_CARDS.length}`}
-              data-spawn
-              style={index(i + 2)}
+              aria-label={`1 of ${SLIDE_COUNT}`}
             >
-              <div className="bu__art" aria-hidden="true">
-                {art[card.key]}
-              </div>
-              <p className="bu__caption">{card.caption}</p>
+              {BUILD_INTRO.map((text) => (
+                <p key={text}>{text}</p>
+              ))}
             </article>
-          ))}
+            {BUILD_CARDS.map((card, i) => (
+              <article
+                key={card.key}
+                className="bu__card"
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${i + 2} of ${SLIDE_COUNT}`}
+                data-spawn
+                style={index(i + 2)}
+              >
+                <div className="bu__art" aria-hidden="true">
+                  {art[card.key]}
+                </div>
+                <p className="bu__caption">{card.caption}</p>
+              </article>
+            ))}
+            <article
+              className="bu__card bu__slide bu__slide--close"
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${SLIDE_COUNT} of ${SLIDE_COUNT}`}
+              /* the CTA is only reachable (Tab) once its slide is shown; off-slide it sat clipped and invisible */
+              inert={current !== SLIDE_COUNT - 1}
+            >
+              <CtaChip to="/services" label="See our services" arrow={"↗"} />
+            </article>
+          </div>
+          <div className="bu__dots">
+            {Array.from({ length: SLIDE_COUNT }, (_, i) => (
+              <button
+                key={i}
+                type="button"
+                className="bu__dot"
+                aria-label={`Show slide ${i + 1} of ${SLIDE_COUNT}`}
+                aria-current={current === i ? "true" : undefined}
+                onClick={() => go(i)}
+              />
+            ))}
+          </div>
         </div>
-        <div className="bu__dots">
-          {BUILD_CARDS.map((card, i) => (
-            <button
-              key={card.key}
-              type="button"
-              className="bu__dot"
-              aria-label={`Show card ${i + 1} of ${BUILD_CARDS.length}`}
-              aria-current={current === i ? "true" : undefined}
-              onClick={() => go(i)}
-            />
-          ))}
-        </div>
-      </div>
       </div>
       </div>
     </section>

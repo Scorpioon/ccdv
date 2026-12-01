@@ -1542,18 +1542,17 @@ main { display: block; outline: none; }
   }
 }
 
-/* R3 S7: .step is one screen on phones and tablets, snapped, its content centred (the
-   intro and the rail of Build / Work with are their own steps). From 1024 the
+/* R3 S7: .step is one screen on phones and tablets, snapped, its content centred (Build
+   is one step, its intro and carousel together; Work with's rail is its own step). From 1024 the
    wrappers are display: contents, so the desktop layout and the connectors that
    are laid on their children do not change, and the stepper stops at .step
    (routes: .pin-snap, .step; phone-only wrappers are .step--phone). */
 @media (width < 1024px) {
   .step { min-height: 100svh; scroll-snap-align: start; }
   .step--phone { display: flex; flex-direction: column; justify-content: center; }
-  .bu__copy > .cta-chip { align-self: flex-start; margin-top: 24px; }
 }
 @media (min-width: 1024px) {
-  .bu__intro, .bu__rail { display: contents; }
+  .bu__intro { display: contents; }
   /* C-2: "See our services" sits in the flow under the intro paragraph, 24u below it (CtaChip is the last child of .bu__copy) */
   .bu__copy > .cta-chip { margin-top: calc(24 * var(--u)); }
 }
@@ -1857,6 +1856,8 @@ main { display: block; outline: none; }
   line-height: calc(16 * var(--s));
 }
 .bu__dots { display: none; }
+/* R9 M9: the phone-only carousel slides (intro, closing) are hidden on desktop */
+.bu__slide { display: none; }
 /* R8 M1: the frame wrappers exist for the desktop blocks only (below 1024 they vanish) */
 .bu__frame, .cs__frame { display: contents; }
 
@@ -1891,15 +1892,24 @@ main { display: block; outline: none; }
   .bc__gear { left: calc(8.19 * var(--k)); top: calc(7.97 * var(--k)); width: calc(32 * var(--k)); height: calc(32 * var(--k)); }
   .bc__text { left: calc(70.3 * var(--k)); top: calc(58.8 * var(--k)); font-size: calc(17.46 * var(--k)); }      /* baseline 74.3 */
   .bu__chip { margin-bottom: calc(20.9 * var(--k)); }
+  /* R9 M9: on phones the copy column is the chip alone. The intro paragraphs and
+     the CTA are the phone-only slides of the track (.bu__slide), not copy. */
+  .bu__copy > p, .bu__copy > .cta-chip { display: none; }
+  .bu__slide { display: flex; flex-direction: column; box-sizing: border-box; padding: calc(24 * var(--k)); }
+  .bu__slide--intro { justify-content: center; color: var(--ccdv-panel); font-size: calc(16 * var(--k)); line-height: calc(21 * var(--k)); }
+  .bu__slide--intro p { margin: 0; }
+  .bu__slide--intro p + p { margin-top: calc(20 * var(--k)); }
+  .bu__slide--close { justify-content: center; align-items: center; }
   /* R3 S7: a controlled rail. The wrap is the viewport: it bleeds to both screen
      edges (the section padding is cancelled) and clips; the track is a flex row
-     moved by `translate` from --i (the card, state) and --drag (the finger,
-     useRailSwipe). Its padding-inline puts the first card on the content edge
-     and lets the next one peek. Vertical pans stay the page's (touch-action). */
+     moved by `translate` from --i (the slide, state) and --drag (the finger,
+     useRailSwipe). Its padding-inline puts the first slide on the content edge
+     and lets the next one peek. Vertical pans stay the page's (touch-action).
+     R9 M9: the wrap sits under the chip, 20.9 units below it (.bu__chip). */
   .bu__cards-wrap {
     --bleed: calc((100cqw - 390 * var(--k)) / 2 + 48 * var(--k));
     width: auto;
-    margin: calc(64 * var(--k)) calc(-1 * var(--bleed)) 0;
+    margin: 0 calc(-1 * var(--bleed)) 0;
     overflow-x: clip;
     touch-action: pan-y;
   }
@@ -1912,7 +1922,7 @@ main { display: block; outline: none; }
     .bu__cards { transition: translate var(--dur-medium) var(--ease-out); }
     .bu__cards-wrap[data-dragging] .bu__cards { transition: none; }
   }
-  /* three dots, 9.125 apart, centred 15 under the card; the current one is the
+  /* one dot per slide (R9 M9: five), 9.125 apart, centred 15 under the card; the current one is the
      open ring (E18 / STUDIO_resp3-1) */
   .bu__dots { display: flex; justify-content: center; height: 24px; margin-top: calc(15 * var(--k) - 12px); }
   .bu__dot {
@@ -3272,7 +3282,7 @@ svg[data-landed] .sv-ws__wires[data-active="true"] .sv-ws__wire {
   border: var(--pv-line) solid var(--ccdv-green);
   border-top-right-radius: calc(12.09 * var(--pv));
 }
-.pv-code__cube { display: none; }
+.pv-topic__section { display: none; } /* R9 M6: phones only (below 1024) */
 .pv-topic__headline[data-pending] { opacity: 0.4; }
 
 /* Products rail */
@@ -3917,10 +3927,11 @@ button.pv-card { cursor: pointer; }
 
 /* --- phones + tablets: PRODUCTS_responsive_v2.svg ---------------------------
    Positions are the artboard's, measured from the bottom of the 50px M1 bar
-   (y50.14). The cover keeps only the cube (x0.2379 of the desktop drawing);
-   the tab list and the topic track follow (R3 S10: no pager; P4: the topics
-   slide); the product cards (P3, ProductsPhoneCard) follow the title. The
-   desktop cube layer (B1) is desktop only; the phone cube is the cover's. */
+   (y50.14). The cover keeps the object (x0.2379 of the desktop drawing) and,
+   R9 M6, the .exe card as its own screen; the tab list and the topic track
+   follow (R3 S10: no pager; P4: the topics slide); the product cards (P3,
+   ProductsPhoneCard) follow the title. The desktop object layer (B1) is
+   desktop only; the phone object is the cover's. */
 @media (width < 1024px) {
   .r11--products {
     --k: min(1.5px, calc(100cqw / 390));
@@ -3933,15 +3944,12 @@ button.pv-card { cursor: pointer; }
     padding-bottom: calc(28 * var(--k));
   }
 
-  /* P1b CORR (OPERATOR, parity with the Studio Approach sphere and the
-     Services voxel face): on phones the one cube is the lit cube of
-     \\Our Software Code, drawn first and wider than the column, with the chip
-     and rows over its foot (.ap__art / .sv-ix__art: wide, then the head at
-     -61). A8 (OPERATOR): the cover shows the V3 card alone. */
-  /* R3 S5 / W-P1: the phone cover is the V3 card, the cube and the Whois chip
-     with its copy (ProductsCover, no fold). One screen for card + cube (the cube
-     shrinks to leave --whois-peek under it, overlap scaled with it), as Studio
-     and Services. The squares and the lockup extras stay hidden. */
+  /* R9 M6 (OPERATOR): the phone's one object is the cover's floating object (the
+     floppy, ProductsCover); \\Our Software Code has no cube. */
+  /* R3 S5 / W-P1: the phone cover is the V3 card, the object and the .exe chip
+     with its copy (ProductsCover, no fold). One screen for card + object (the
+     object shrinks to leave --whois-peek under it, overlap scaled with it), as
+     Studio and Services. The squares and the lockup extras stay hidden. */
   .pv-cover {
     min-height: 100svh;
     --art-s: min(calc(500 * var(--k)), calc(100svh - var(--whois-peek, 120px) - 64px));
@@ -3957,26 +3965,47 @@ button.pv-card { cursor: pointer; }
     height: var(--art-s);
     margin: calc(-0.23 * var(--art-s)) auto 0;
   }
-  .pv-cover__whois { margin: 0 calc(24 * var(--k)); font-size: calc(16 * var(--k)); line-height: calc(22 * var(--k)); }
+  /* R9 M6 (OPERATOR): the .exe module takes the Studio / Services intro grammar
+     (.cv__whois-col / .cv__whois): a 100svh column, content centred, snapped to
+     its start; the card is the panel (12 / 12 / 24, radius 8) with the chip at
+     its top, above the copy. The column sits in the 390 centred by .pv. */
+  .pv-cover__whois-col {
+    margin: 0 calc(24 * var(--k));
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    scroll-snap-align: start;
+  }
+  .pv-cover__whois {
+    padding: calc(12 * var(--k)) calc(12 * var(--k)) calc(24 * var(--k));
+    background: var(--ccdv-panel);
+    color: var(--ccdv-ink);
+    border-radius: calc(8 * var(--k));
+    font-size: calc(16 * var(--k));
+    line-height: calc(22 * var(--k));
+  }
   .pv-cover__whois .pv-cover__chip { margin-bottom: calc(12 * var(--k)); }
   .pv-cover__whois p + p { margin-top: calc(12 * var(--k)); }
 
-  /* chip + four rows of 22.6 over the cube's foot, panel 47.95 below (334 x
-     245, the art centred), headline 28.16 / 35.2, body 17.6 / 22 (R3 S10: no pager; was four
-     18 squares across 334). Rows keep a 24px floor (target
-     size; the source draws 22.6) and an ink ground over the cube. */
+  /* four rows of 22.6, the track 47.95 below (art 334 x 245 centred, then the
+     section chip, headline 28.16 / 35.2, body 17.6 / 22; R3 S10: no pager; was
+     four 18 squares across 334). Rows keep a 24px floor (target size; the
+     source draws 22.6). R9 M6: no cube. The section's h2 chip is visually hidden
+     here (still the tablist's name); the visible chip is each topic's
+     .pv-topic__section. */
   .pv-code { display: flex; flex-direction: column; margin-top: calc(28 * var(--k)); padding: 0 calc(28 * var(--k)); }
-  .pv-code__cube {
-    order: -1;
-    display: block;
-    width: calc(420 * var(--k));
-    height: auto;
-    margin-left: calc(-43 * var(--k));
-    overflow: visible;
-  }
-  .pv-code__title,
   .pv-code__tabs { position: relative; z-index: 1; }
-  .pv-code__title { width: 100%; min-height: max(24px, calc(22.6 * var(--k))); margin-top: calc(-61 * var(--k)); }
+  .pv-code__title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   /* P4 (OPERATOR): the topics are one horizontal track under the rows, the
      screen's width each (the .pv-topic column centred in it), translated by the
      selected index (--sel, set by ProductsSoftwareCode). The track bleeds to the
@@ -4009,8 +4038,11 @@ button.pv-card { cursor: pointer; }
     height: calc(222.4 * var(--k));
     translate: -50% -50%;
   }
+  /* R9 M6: the \\Our Software Code chip between the figure and the copy */
+  .pv-topic__section { display: block; margin-top: calc(16 * var(--k)); }
+  .pv-topic__section .chip { display: flex; width: max-content; }
   .pv-topic__headline {
-    margin-top: calc(37.2 * var(--k));
+    margin-top: calc(16 * var(--k));
     font-size: calc(28.16 * var(--k));
     line-height: calc(35.2 * var(--k));
   }
@@ -4523,50 +4555,91 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
   /* 6 — R8 M4 (OPERATOR, Frame 704): a carousel of seven floppy cards (the
      chips and the tap-to-open card went). Same mechanics as Studio's Build
      rail (.bu__cards): the viewport clips at the content column; the track
-     is moved by translate from --i (the core) and --drag (the finger,
-     useRailSwipe); the next card peeks (282k card, 12k gap, 334k column). */
+     is a cover-flow (R9 M8): every card sits centred in the track and is
+     placed by its offset e = --n (its index) - --i (the core), spaced --step
+     apart, plus --drag (the finger, useRailSwipe) so a swipe moves the
+     cards with the finger; the neighbours peek 20k at each side. */
   .cc-explainer { overflow: hidden; justify-content: safe center; }
-  .cc-explainer__mark { width: calc(160 * var(--k)); }
+  .cc-explainer__mark { width: calc(160 * var(--k)); align-self: center; }
   .cc-explainer--cards { gap: calc(16 * var(--k)); }
-  .cc-explainer__title { margin: 0; font: inherit; font-size: calc(20 * var(--k)); line-height: calc(26 * var(--k)); }
-  .cc-excar { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; touch-action: pan-y; }
-  .cc-excar__viewport { flex: 1 1 auto; min-height: 0; display: flex; overflow-x: clip; }
-  .cc-excar__track {
-    flex: none;
+  .cc-explainer__title {
+    align-self: stretch;
+    margin: 0;
+    padding-bottom: calc(14 * var(--k));
+    border-bottom: var(--stroke-illustration, 0.5px) solid var(--ccdv-panel);
+    font: inherit;
+    font-size: calc(14 * var(--k));
+    line-height: calc(20 * var(--k));
+    text-align: center;
+  }
+  /* the viewport reaches 12k past the column into the frame's side margin (the
+     margin is at least 18k) so the neighbours have room to peek */
+  .cc-excar {
+    --step: calc(262 * var(--k));
+    --peek: calc(20 * var(--k));
+    flex: 1 1 auto;
+    min-height: 0;
     display: flex;
-    gap: calc(12 * var(--k));
-    translate: calc(-1 * var(--i, 0) * (294 * var(--k)) + var(--drag, 0px)) 0;
+    flex-direction: column;
+    margin-inline: calc(-12 * var(--k));
+    touch-action: pan-y;
   }
+  .cc-excar__viewport { position: relative; flex: 1 1 auto; min-height: 0; overflow-x: clip; }
+  /* the track carries the perspective; the cards are its children */
+  .cc-excar__track { position: absolute; inset: 0; perspective: calc(900 * var(--k)); }
   .cc-excar__track:focus { outline: none; }
-  .cc-excar__track:focus-visible { outline: 1px solid var(--ccdv-panel); outline-offset: 4px; }
-  @media (prefers-reduced-motion: no-preference) {
-    .cc-excar__track { transition: translate 0.45s var(--cc-ease); }
-    .cc-excar[data-dragging] .cc-excar__track { transition: none; }
-  }
-  /* the floppy: one cut corner (top right) and the write-protect notch
-     (bottom edge, near the right), both in the one clip-path */
+  .cc-excar__track:focus-visible { outline: 1px solid var(--ccdv-panel); outline-offset: -2px; }
+  /* the floppy card: rounded, no notch. Flat by default (reduced motion): a
+     plain slide, the neighbours dimmed at the sides. */
   .cc-fl {
-    --cut: calc(18 * var(--k));
-    flex: none;
+    --e: calc(var(--n, 0) - var(--i, 0));
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    margin-inline: auto;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    width: calc(282 * var(--k));
+    width: min(calc(100% - 2 * var(--peek)), calc(340 * var(--k)));
     min-height: 0;
     overflow: hidden;
+    border-radius: calc(12 * var(--k));
     background: var(--ccdv-panel);
     color: var(--ccdv-ink);
-    clip-path: polygon(
-      0 0,
-      calc(100% - var(--cut)) 0,
-      100% var(--cut),
-      100% 100%,
-      calc(100% - 40 * var(--k)) 100%,
-      calc(100% - 40 * var(--k)) calc(100% - 8 * var(--k)),
-      calc(100% - 52 * var(--k)) calc(100% - 8 * var(--k)),
-      calc(100% - 52 * var(--k)) 100%,
-      0 100%
-    );
+    transform: translateX(calc((var(--n, 0) - var(--i, 0)) * var(--step) + var(--drag, 0px)));
+  }
+  .cc-fl[data-state="near"] { opacity: 0.55; z-index: 1; }
+  .cc-fl[data-state="active"] { z-index: 2; }
+  .cc-fl[data-state="far"] { opacity: 0; visibility: hidden; }
+  /* 3D: e is the card's offset from the core; |e| (a) is capped at 1. A card
+     one step away turns 18deg toward the centre, sinks 60px and shrinks to .92;
+     the active card (e = 0) is flat. While a finger drags, e (and so the angle)
+     follows --drag where the browser can divide lengths; elsewhere the angle
+     steps on release. */
+  @media (prefers-reduced-motion: no-preference) {
+    .cc-fl {
+      --a: min(1, max(var(--e), calc(-1 * var(--e))));
+      --sgn: max(-1, min(1, var(--e)));
+      transform:
+        translateX(calc((var(--n, 0) - var(--i, 0)) * var(--step) + var(--drag, 0px)))
+        translateZ(calc(var(--a) * -60px))
+        rotateY(calc(var(--sgn) * -18deg))
+        scale(calc(1 - 0.08 * var(--a)));
+      transition:
+        transform 0.45s var(--ease-out),
+        opacity 0.45s var(--ease-out),
+        visibility 0s linear 0.45s;
+    }
+    /* a card becoming visible (far -> near / active) shows at once; only far hides late */
+    .cc-fl:is([data-state="near"], [data-state="active"]) { transition-delay: 0s; }
+    .cc-excar[data-dragging] .cc-fl { transition: none; }
+    /* typed division yields a <number>, so test it on a property that takes one */
+    @supports (opacity: calc(1px / 1px)) {
+      .cc-excar { --e-drag: calc(var(--drag, 0px) / var(--step)); }
+      .cc-fl { --e: calc(var(--n, 0) - var(--i, 0) + var(--e-drag)); }
+    }
   }
   .cc-fl__bar {
     flex: none;
@@ -4583,16 +4656,19 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
   .cc-fl__body {
     flex: 1 1 auto;
     min-height: 0;
+    overflow-x: hidden;
     overflow-y: auto;
+    overflow-wrap: anywhere;
     padding: calc(14 * var(--k)) calc(16 * var(--k)) calc(18 * var(--k));
-    font-size: calc(13.2 * var(--k));
-    line-height: calc(19 * var(--k));
+    font-size: calc(12 * var(--k));
+    line-height: calc(17 * var(--k));
   }
-  .cc-fl__label { margin: calc(14 * var(--k)) 0 calc(4 * var(--k)); font-size: max(10px, calc(11.5 * var(--k))); line-height: calc(16 * var(--k)); opacity: 0.6; }
-  .cc-fl__label:first-child { margin-top: 0; }
-  .cc-fl__area { font-size: calc(17 * var(--k)); line-height: calc(23 * var(--k)); }
+  .cc-fl__label { margin: 0 0 calc(4 * var(--k)); font-size: max(10px, calc(10.5 * var(--k))); line-height: calc(14 * var(--k)); opacity: 0.6; }
+  .cc-fl__area { margin: 0; font-size: calc(15 * var(--k)); line-height: calc(21 * var(--k)); }
   .cc-fl__text { margin-top: calc(10 * var(--k)); }
+  .cc-fl__text p { margin: 0; }
   .cc-fl__text p + p { margin-top: calc(8 * var(--k)); }
+  .cc-fl__cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: calc(12 * var(--k)); margin-top: calc(16 * var(--k)); }
   .cc-fl__list { margin: 0; padding: 0; list-style: none; }
   .cc-fl__list li::before { content: "- "; }
   /* seven dots, 9.125 apart (as .bu__dot); the current one is the open ring */
@@ -5206,8 +5282,6 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
     text-align: start;
   }
   .wv3p-bar__gear { flex: none; width: calc(11 * var(--u)); height: calc(11 * var(--u)); }
-  .wv3p-fold { display: inline-block; margin-left: auto; }
-  .wv3p-switch__item[aria-expanded="false"] .wv3p-fold { rotate: 180deg; }
 
   /* the switch and the filters: the panel folds by grid rows (0fr -> 1fr) */
   .wv3p-controls { display: flex; flex-direction: column; }
@@ -5243,7 +5317,6 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
         opacity 0.3s var(--sm-ease),
         visibility 0s linear 0s;
     }
-    .wv3p-fold { transition: rotate var(--dur-short) var(--wv3-ease); }
   }
   .wv3p-switch { display: grid; grid-template-columns: 1fr 1fr 1fr; }
   .wv3p-switch__item {
@@ -5265,36 +5338,20 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
   }
   .wv3p-switch__item + .wv3p-switch__item { margin-left: calc(-0.533 * var(--u)); }
   .wv3p-switch__item[aria-pressed="true"] { background: var(--wv3-on); }
+  /* M7 1 (OPERATOR): the brackets are drawn, not typed; only the pressed tab and the open Filters button carry them (non-breaking spaces keep them off the label) */
+  .wv3p-switch__item[aria-pressed="true"]::before,
+  .wv3p-switch__item[aria-expanded="true"]::before { content: "[\00a0"; }
+  .wv3p-switch__item[aria-pressed="true"]::after,
+  .wv3p-switch__item[aria-expanded="true"]::after { content: "\00a0]"; }
   @media (hover: hover) {
     .wv3p-switch__item:not([aria-pressed="true"]):hover,
     .wv3p .wv3-side__item:is(button):not([aria-pressed="true"]):hover { background: var(--ccdv-panel); }
     .wv3p-switch__item[aria-pressed="true"]:hover { background: var(--wv3-on); }
   }
 
-  /* a list's label between two rules: All works (W1: the FEATURED label and its squares are gone) */
+  /* All works (M7 2): no boxed heading; one separator line above the year groups (the heading is .sr-only) */
   .wv3p-section { display: flex; flex-direction: column; gap: var(--wv3p-gap); }
-  .wv3p-label {
-    display: flex;
-    align-items: center;
-    gap: calc(12 * var(--u));
-    padding-block: var(--wv3p-gap);
-    border-block: 0.5px solid var(--wv3-ink);
-  }
-  .wv3p-label__box {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 calc(177 / 342 * 100%);
-    box-sizing: border-box;
-    min-height: calc(26 * var(--u));
-    margin: 0;
-    border: var(--wv3-line);
-    background: var(--wv3-fill);
-    font: inherit;
-    font-size: var(--wv3-t);
-    font-weight: 400;
-  }
-  .wv3p-label__box--wide { flex-basis: 100%; }
+  .wv3p-label { border-top: 0.5px solid var(--wv3-ink); }
 
   /* Featured: bar, copy, the actions, then the one image (whole; cropped only past 85% of a
      tall tablet screen) */
@@ -5312,16 +5369,17 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
     padding-block: calc(12 * var(--u));
     border-block: 0;
   }
+  /* M7 3 (OPERATOR): the year box is full width, gray like Filters; its toggle fills it and takes the padding */
   .wv3p-year__box {
     display: flex;
     align-items: center;
-    flex: 0 0 calc(177 / 342 * 100%);
+    flex: 0 0 100%;
     box-sizing: border-box;
     min-height: calc(26 * var(--u));
     margin: 0;
-    padding-inline: calc(8 * var(--u));
+    padding: 0;
     border: var(--wv3-line);
-    background: var(--ccdv-white);
+    background: var(--ccdv-gray);
     font: inherit;
     font-size: var(--wv3-t);
     font-weight: 400;
@@ -5348,7 +5406,7 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
   /* N6 R1 B1 (phones and tablets): CONTROLS (the switch and its Filters button, filter heads and
      options) are the gray fill with a 0.5px ink border, at least 44 tall; pressed =
      ink fill with light text. ACTIONS (.wv3-preview__action) stay white boxes.
-     R3 S9: the LABEL boxes (FEATURED, All works, year heads, project-name bars) are
+     R3 S9: the LABEL boxes (FEATURED, year heads, project-name bars; M7 2: All works is no longer a box) are
      boxes again, with the base rules above (the plain-text override is gone). */
   .wv3p .wv3p-switch__item,
   .wv3p .wv3-side__item {
@@ -5358,7 +5416,7 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
     color: var(--wv3-ink);
   }
   .wv3p .wv3p-switch__item + .wv3p-switch__item { margin-left: -0.5px; }
-  /* W1 (OPERATOR): [ Filters ] is the gray one of the row (the other two are --wv3-fill) */
+  /* W1 (OPERATOR): Filters is the gray one of the row (the other two are --wv3-fill) */
   .wv3p .wv3p-switch__item.wv3p-switch__item--filters { background: var(--ccdv-gray); }
   .wv3p :is(.wv3p-switch__item, .wv3-side__item)[aria-pressed="true"] {
     background: var(--wv3-ink);
@@ -5412,9 +5470,11 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
     display: flex;
     align-items: center;
     gap: calc(12 * var(--u));
+    box-sizing: border-box;
+    width: 100%;
     min-height: 44px;
     margin: 0;
-    padding: 0;
+    padding: 0 calc(8 * var(--u));
     border: 0;
     background: none;
     color: inherit;
@@ -5425,14 +5485,17 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
     cursor: pointer;
   }
   .wv3p-year__toggle > .wv3p-v { margin-left: 0; }
+  /* M7 4 (OPERATOR): the whole name bar of a project card is the toggle; the button fills the bar and takes its padding */
+  .wv3p-card .wv3p-bar { padding: 0; }
   .wv3p-card__toggle {
     display: flex;
     align-items: center;
     gap: calc(6 * var(--u));
+    box-sizing: border-box;
     width: 100%;
     min-height: 44px;
     margin: 0;
-    padding: 0;
+    padding: 0 calc(12 * var(--u));
     border: 0;
     background: none;
     color: inherit;
@@ -5443,8 +5506,6 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
     cursor: pointer;
   }
   .wv3p-card__toggle > span:not(.wv3p-v) { min-width: 0; }
-  /* W4 (OPERATOR): a card's name is its link to the project (WorkArchiveCard) */
-  .wv3p-card__link { flex: 1 1 auto; min-width: 0; color: inherit; text-decoration: none; }
   .wv3p-year { gap: 0; }
   .wv3p .wv3p-year .wv3p-disclosure[data-open] > .wv3p-disclosure__inner { padding-top: var(--wv3p-gap); }
 
