@@ -1874,8 +1874,9 @@ main { display: block; outline: none; }
 .bu__dots { display: none; }
 /* R9 M9: the phone-only carousel slides (intro, closing) are hidden on desktop */
 .bu__slide { display: none; }
-/* R8 M1: the frame wrappers exist for the desktop blocks only (below 1024 they vanish) */
-.bu__frame, .cs__frame { display: contents; }
+/* R8 M1: the frame wrappers exist for the desktop blocks only (below 1024 they vanish);
+   R10 M3: so does the CC.OS right column */
+.bu__frame, .cs__frame, .cs__col { display: contents; }
 
 @media (min-width: 1024px) {
   /* R8 M1 (OPERATOR): Build and CC.OS are two blocks in a vertical flow, each at
@@ -1895,8 +1896,18 @@ main { display: block; outline: none; }
      the frame's full height, 344u wide at x 48, its content centred; the cards
      (450u tall) sit at 442..1392, 43u from the top. BuildConnectors (studioMarks)
      draws its lines on these numbers. */
-  .bu__copy { position: absolute; left: calc(48 * var(--u)); top: 0; width: calc(344 * var(--u)); height: 100%; display: flex; flex-direction: column; justify-content: center; }
+  .bu__copy { position: absolute; left: calc(48 * var(--u)); top: 0; width: calc(344 * var(--u) + var(--gx, 0px)); height: 100%; display: flex; flex-direction: column; justify-content: center; }
   .bu__copy > .cta-chip { align-self: flex-start; }
+  /* R10 M3 (OPERATOR, images 18 -> 19): the copy matches the Whois. The cover's
+     unit fits 700 to the screen height, the lilac's 944, so on short screens
+     the Whois rendered up to 944 / 700 = 1.35x this copy; --mu (.r11) is that
+     same min(1cqw / 14.4, 100svh / 700) unit. The paragraph gap is the Whois's
+     15. To keep the larger copy inside the 536u frame the column widens into
+     the spread (+gx, which is largest exactly when the ratio is): its right
+     edge stays at 392 (it moves -gx), so the gutter, the cards and the
+     connectors do not move. */
+  .bu__copy p { font-size: calc(17.6 * var(--mu)); line-height: calc(22 * var(--mu)); }
+  .bu__copy p + p { margin-top: calc(15 * var(--mu)); }
   .bu__cards-wrap { position: absolute; left: calc(442 * var(--u)); top: calc(43 * var(--u)); }
 }
 
@@ -1907,21 +1918,41 @@ main { display: block; outline: none; }
   .bc__shape--d { display: none; }
   .bc__gear { left: calc(8.19 * var(--k)); top: calc(7.97 * var(--k)); width: calc(32 * var(--k)); height: calc(32 * var(--k)); }
   .bc__text { left: calc(70.3 * var(--k)); top: calc(58.8 * var(--k)); font-size: calc(17.46 * var(--k)); }      /* baseline 74.3 */
-  .bu__chip { margin-bottom: calc(20.9 * var(--k)); }
-  /* R9 M9: on phones the copy column is the chip alone. The intro paragraphs and
-     the CTA are the phone-only slides of the track (.bu__slide), not copy. */
+  /* R10 M3 (OPERATOR R10-D4): the h2 chip is visually hidden here (it still
+     names the section, as .pv-code__title, R9 M6); the visible chip is the
+     intro slide's aria-hidden copy (.bu__slide-chip) */
+  .bu__chip {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* R9 M9: the intro paragraphs and the CTA are the phone-only slides of the
+     track (.bu__slide), not copy. */
   .bu__copy > p, .bu__copy > .cta-chip { display: none; }
   .bu__slide { display: flex; flex-direction: column; box-sizing: border-box; padding: calc(24 * var(--k)); }
-  .bu__slide--intro { justify-content: center; color: var(--ccdv-panel); font-size: calc(16 * var(--k)); line-height: calc(21 * var(--k)); }
+  /* R10 M3 (R10-D4): the intro and closing slides are inverted (light card, ink text) */
+  .bu__slide--intro,
+  .bu__slide--close { background: var(--ccdv-panel); color: var(--ccdv-ink); }
+  .bu__slide--intro { justify-content: flex-start; font-size: calc(16 * var(--k)); line-height: calc(21 * var(--k)); }
+  .bu__slide-chip { display: flex; margin-bottom: calc(20.9 * var(--k)); }
   .bu__slide--intro p { margin: 0; }
   .bu__slide--intro p + p { margin-top: calc(20 * var(--k)); }
   .bu__slide--close { justify-content: center; align-items: center; }
+  .bu__slide--close .rt { flex: none; width: calc(200 * var(--k)); height: calc(200 * var(--k)); margin-bottom: calc(24 * var(--k)); color: var(--ccdv-ink); }
   /* R3 S7: a controlled rail. The wrap is the viewport: it bleeds to both screen
      edges (the section padding is cancelled) and clips; the track is a flex row
      moved by `translate` from --i (the slide, state) and --drag (the finger,
      useRailSwipe). Its padding-inline puts the first slide on the content edge
      and lets the next one peek. Vertical pans stay the page's (touch-action).
-     R9 M9: the wrap sits under the chip, 20.9 units below it (.bu__chip). */
+     R9 M9: the wrap sits under the chip, 20.9 units below it (.bu__chip).
+     R10 M3: the chip is visually hidden, so the wrap is the step's only visible child. */
   .bu__cards-wrap {
     --bleed: calc((100cqw - 390 * var(--k)) / 2 + 48 * var(--k));
     width: auto;
@@ -2055,28 +2086,40 @@ main { display: block; outline: none; }
    keeps its ratio at 305 x 330.2 (the viewBox slices, so a shorter box would
    crop INT / SEC) centred in the card, and the caption sits 24 below it (was
    48); the chip and the square follow the card. The CC.OS-side connector
-   ends (CcosConnectors, R8 M1) moved with them. */
+   ends (CcosConnectors, R8 M1) moved with them. R10 M3 re-lays the desktop
+   positions (globe left, one right column; see the block below). */
 @media (min-width: 1024px) {
   /* R8 M1: CC.OS is its own screen-tall block; its frame is 944 drawn (y2700..3644) */
   .cs { position: relative; display: flex; align-items: center; min-height: 100svh; }
   .cs__frame { position: relative; flex: none; display: block; width: calc(1440 * var(--u)); height: calc(944 * var(--u)); margin-inline: auto; }
-  .cs__head {
+  /* R10 M3 (OPERATOR R10-D2, image 20): an editorial layout. The globe fills the
+     left zone: 640 (height 641.37, the wrap's old ratio) centred in 48 .. 934
+     (the column's x less a 48 gutter), i.e. centre (491, 472). The lockup,
+     copy, card and CTA are one column at the card's x and width (982, 410),
+     vertically centred in the frame; the CTA keeps its right alignment to the
+     column (R8 M1). The square stays at the column's foot, where it was. */
+  .cs__globe-wrap { position: absolute; left: calc(171 * var(--u)); top: calc(151.3 * var(--u)); width: calc(640 * var(--u)); height: calc(641.37 * var(--u)); }
+  .cs__col {
     position: absolute;
-    left: calc(680.494 * var(--u));
-    top: calc(48.06 * var(--u));
-    gap: calc(26.7 * var(--u));
+    left: calc(982 * var(--u));
+    top: 0;
+    width: calc(410 * var(--u));
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
   }
-  .cs__mark { margin-top: calc(20.44 * var(--u)); }
-  .cs__title { font-size: calc(132.5 * var(--u)); }                 /* underline 361 wide, 6.02 thick */
-  .cs__copy { position: absolute; left: calc(983 * var(--u)); top: calc(222.05 * var(--u)); width: calc(409 * var(--u)); }
-  /* T4: the globe is 560 (was 640), on the same centre (475.5, 536.7) */
-  .cs__globe-wrap { position: absolute; left: calc(195.5 * var(--u)); top: calc(256.1 * var(--u)); width: calc(560 * var(--u)); height: calc(561.2 * var(--u)); }
-  .cs__card { position: absolute; left: calc(982 * var(--u)); top: calc(361.68 * var(--u)); width: calc(410 * var(--u)); min-height: calc(460.2 * var(--u)); }
+  /* the lockup scales down to the column: mark 83.95 + gap 26.7 + title 294.3
+     (5 x 0.545em at 108, from the old 361 underline at 132.5) = 404.95 <= 410;
+     the mark's top offset scales with the title (20.44 x 108 / 132.5) */
+  .cs__head { gap: calc(26.7 * var(--u)); }
+  .cs__mark { margin-top: calc(16.66 * var(--u)); }
+  .cs__title { font-size: calc(108 * var(--u)); }                   /* underline ~294 wide, 4.9 thick */
+  .cs__copy { margin-top: calc(32 * var(--u)); }
+  .cs__card { min-height: calc(460.2 * var(--u)); margin-top: calc(24 * var(--u)); }
   .cs__art { align-self: center; width: calc(305 * var(--u)); height: calc(330.2 * var(--u)); }
   .cs__caption { min-height: calc(82 * var(--u)); margin-top: calc(24 * var(--u)); }
-  /* T4: the CTA sits 24u under the card (card 361.68 + 460.2 = 821.88), the corner square 24u under the CTA (845.88 + 18.32 + 24) */
-  /* R8 M1 (OPERATOR): the CTA is right-aligned to the card's right edge (982 + 410 = 1392, i.e. 48 from the frame's right), its width follows its text */
-  .cs__cta { position: absolute; left: auto; right: calc(48 * var(--u)); top: calc(845.88 * var(--u)); }
+  .cs__cta { align-self: flex-end; margin-top: calc(24 * var(--u)); }
   .cs__sq { position: absolute; left: calc(1385.68 * var(--u)); top: calc(888.2 * var(--u)); }
 }
 
@@ -2155,7 +2198,8 @@ main { display: block; outline: none; }
      the columns reach the screen margins. --gx is the ground beside the frame
      (0 on wide screens, where nothing changes); the left column moves left by
      it, the right column right (`translate`, which stacks with the spawn
-     transform); the CC.OS title stays centred. The connectors follow in
+     transform); R10 M3: the CC.OS title is in the right column (.cs__col) and
+     moves with it. The connectors follow in
      BuildConnectors / CcosConnectors (useFrameSpread). Round 4 (OPERATOR): capped at 120u
      per side (SPREAD_CAP in app/motion/frameSpread.ts must match). */
   .r11--studio :is(.cv__frame, .ap, .studio-lilac) {
@@ -2164,7 +2208,7 @@ main { display: block; outline: none; }
   .r11--studio :is(.cv__whois-col, .cv__sq--d, .ap__bars, .ap__art, .bu__copy, .cs__globe-wrap) {
     translate: calc(-1 * var(--gx)) 0;
   }
-  .r11--studio :is(.cv__sq--c, .cv__sq--e, .cv__orbit, .ap__panel, .bu__cards-wrap, .cs__copy, .cs__card, .cs__cta, .cs__sq) {
+  .r11--studio :is(.cv__sq--c, .cv__sq--e, .cv__orbit, .ap__panel, .bu__cards-wrap, .cs__col, .cs__sq) {
     translate: var(--gx) 0;
   }
   /* round 4: the Approach rule stays under the sphere module, so it moves with

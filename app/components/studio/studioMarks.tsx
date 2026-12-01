@@ -218,9 +218,9 @@ export function CcosHexMark({ id }: { id: string }) {
    (Build y2164..2700, CC.OS y2700..3644); the CC.OS coordinates are the
    original ones. Each line draws itself once (pathLength 1).
    Services R1 CORR01 round 3 (spread): with the columns spread by g (1440
-   units, useFrameSpread) the Build cards and the CC.OS copy / card / cta move
+   units, useFrameSpread) the Build cards and the CC.OS right column move
    right and the Build copy left, so the lines follow: the card drops and the
-   bus end at +g, the arm to the CC.OS card at 1391.5 + g. g = 0 is the original.
+   bus end at +g, the CC.OS column line at +g. g = 0 is the original.
    R9 M3 (OPERATOR, image 182): the Build lines are in the frame's own 1440 x 536
    units (viewBox "0 0 1440 536"), cards at x 442 + 332.667 k (k = 0..2), 284.667 wide, y 43..493
    (the frame's centre line is 268). Three drops from each card's bottom (493)
@@ -228,19 +228,16 @@ export function CcosHexMark({ id }: { id: string }) {
    gutter's centre (417, constant: the copy column moves -g and the cards +g),
    rises to the cards' mid-height (268) and turns 16 left (401). The old bus to
    the "See our services" chip is gone.
-   CC.OS: the title's right arm down to the copy, and the return from the CTA
-   (y3555.04, its vertical centre: top 845.88 + 9.16) under its full width and
-   up into the card (to 3500, inside the card, which ends at 3521.88). Both ends
-   are hidden by the opaque CTA and card. */
+   R10 M3 (OPERATOR R10-D2): CC.OS is one hairline along the right column's
+   left edge, 24 into the gutter (column x 982, so x 958), over the frame's
+   content band (48 from its top and bottom: y2748..3596). It moves with the
+   column (+g). */
 const BUILD_CARD_X = [584.333, 917, 1249.667]; // card centres at g = 0
 const buildConnectors = (g: number) => [
   BUILD_CARD_X.map((x) => `M${(x + g).toFixed(3)} 493V515`).join(""),
   `M${(BUILD_CARD_X[2] + g).toFixed(3)} 515H417V268H401`,
 ];
-const ccosConnectors = (g: number) => [
-  `M1193 2818H${1391.5 + g}V2968.5`,
-  `M${1385 + g} 3555.04H${1042 + g}V3500`,
-];
+const ccosConnectors = (g: number) => [`M${958 + g} 2748V3596`];
 
 function ConnectorLayer({ viewBox, paths }: { viewBox: string; paths: (g: number) => string[] }) {
   const svgRef = useRef<SVGSVGElement>(null);

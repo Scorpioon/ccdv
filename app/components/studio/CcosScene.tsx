@@ -5,9 +5,13 @@
    the mobile original has none), the graph card (black 410 x 571.89, rx 16.44:
    the seven-node graph, then a light caption capsule) and the light "See more
    products" chip (R8 M1, OPERATOR: was "Read dev notes", now to /products). Its
-   hairlines are CcosConnectors (desktop only), the first child of `.cs__frame`
-   (the centred 944u drawing of this one-screen block), so they paint behind
-   the card and the chip.
+   hairline is CcosConnectors (desktop only), the first child of `.cs__frame`
+   (the centred 944u drawing of this one-screen block), so it paints behind
+   the content.
+   R10 M3 (OPERATOR R10-D2): on desktop the globe fills the left zone and the
+   lockup, copy, card and CTA are one right column (`.cs__col`, vertically
+   centred); below 1024 `.cs__col` is display: contents, so phones are
+   unchanged.
 
    The graph is the original's: seven nested-hexagon nodes (outer / ring / core
    with three ticks), CCOS in the centre, INT above, SEC below, WRK and ARC
@@ -114,29 +118,31 @@ export function CcosScene({ reduced }: { reduced: boolean }) {
     <section className="cs step" aria-labelledby="ccos-title" data-scene data-module>
       <div className="cs__frame">
       <CcosConnectors />
-      <div className="cs__head" data-spawn style={index(0)}>
-        <CcosHexMark id={markId} />
-        <h2 className="cs__title" id="ccos-title">
-          CC.OS
-        </h2>
-      </div>
-
-      <p className="cs__copy" data-spawn style={index(1)}>
-        {CCOS_COPY}
-      </p>
-
       <div className="cs__globe-wrap" data-spawn style={index(2)}>
         <CcosGyro reduced={reduced} />
       </div>
 
-      <div className="cs__card" data-spawn style={index(3)}>
-        <div className="cs__art">
-          <CcosGraph />
+      <div className="cs__col">
+        <div className="cs__head" data-spawn style={index(0)}>
+          <CcosHexMark id={markId} />
+          <h2 className="cs__title" id="ccos-title">
+            CC.OS
+          </h2>
         </div>
-        <p className="cs__caption">{CCOS_CAPTION}</p>
-      </div>
 
-      <CtaChip className="cs__cta" to="/products" label="See more products" spawn style={index(4)} />
+        <p className="cs__copy" data-spawn style={index(1)}>
+          {CCOS_COPY}
+        </p>
+
+        <div className="cs__card" data-spawn style={index(3)}>
+          <div className="cs__art">
+            <CcosGraph />
+          </div>
+          <p className="cs__caption">{CCOS_CAPTION}</p>
+        </div>
+
+        <CtaChip className="cs__cta" to="/products" label="See more products" spawn style={index(4)} />
+      </div>
       <span className="cs__sq" aria-hidden="true" />
       </div>
     </section>

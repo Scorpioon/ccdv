@@ -106,6 +106,14 @@ export const BUILD_INTRO = [
   "We use these projects to explore new ways of connecting software, automation and AI with everyday work.",
 ] as const;
 
+/* R10 M3 (OPERATOR R10-D5): the phone carousel's intro slide carries this
+   shorter copy; desktop keeps BUILD_INTRO */
+export const BUILD_INTRO_SHORT = [
+  "We build tools for the way we work.",
+  "CC.OS, the software environment behind our studio, covers work management, project intelligence, information, security and business coordination.",
+  "We use it to connect software, automation and AI with everyday work.",
+] as const;
+
 /* One short caption per card, in the compact white capsule. The originals
    repeat card 1's sentence as a placeholder on all three (OPEN: A09). */
 export const BUILD_CARDS: readonly BuildCardCopy[] = [

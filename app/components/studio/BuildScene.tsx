@@ -7,8 +7,8 @@
    caption capsule 260.67 x 66 (rx 10) sits 12 inside its lower edge. No card titles, no light lower half (E06/E07/E08). Figures: three
    cubes, the five-column info panel, the gear conveyor, each in its card
    window (artworks.tsx BUILD_FRAMES).
-   Desktop: a row at the original's x (CSS). Phones: one step with the chip
-   above one controlled carousel (R3 S7: index in state, the track moved by css
+   Desktop: a row at the original's x (CSS). Phones: one step holding one
+   controlled carousel (R3 S7: index in state, the track moved by css
    translate, swipe by useRailSwipe; the next slide peeks at the edge; a dot per
    slide). The slides are the intro card, the three Build cards and the closing
    "See our services" card (R9 M9). The phone-only slides and the desktop-only
@@ -18,13 +18,19 @@
    is the centred 536u drawing; it holds the Build hairlines (BuildConnectors,
    first child, behind the content). Below 1024 the frame is display: contents.
    R9 M3 (OPERATOR): the copy column (chip, copy, CTA) and the three cards share
-   one vertical centre line and equal 48u outer margins in that frame. */
+   one vertical centre line and equal 48u outer margins in that frame.
+   R10 M3 (OPERATOR R10-D4): on phones the h2 chip is visually hidden (it still
+   names the section); the intro slide shows an aria-hidden copy of it at its
+   top and the short copy (BUILD_INTRO_SHORT). The intro and closing slides are
+   inverted (light card, ink text); the closing slide carries the traced cube
+   (RubikTrace) above "See our services". */
 import { useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import { BUILD_FRAMES, CARD_GEAR_PITCH, GearConveyor, ThreeCubes, WritingDiagram } from "./artworks";
 import { CtaChip } from "../CtaChip";
+import { RubikTrace } from "../services/RubikCube";
 import { BuildConnectors, Chip } from "./studioMarks";
-import { BUILD_CARDS, BUILD_INTRO } from "../../data/studioApproach";
+import { BUILD_CARDS, BUILD_INTRO, BUILD_INTRO_SHORT } from "../../data/studioApproach";
 import { index } from "../../motion/studioMotion";
 import { useRailSwipe } from "../../motion/useRailSwipe";
 
@@ -79,7 +85,10 @@ export function BuildScene({ reduced }: { reduced: boolean }) {
               aria-roledescription="slide"
               aria-label={`1 of ${SLIDE_COUNT}`}
             >
-              {BUILD_INTRO.map((text) => (
+              <div className="bu__slide-chip" aria-hidden="true">
+                <Chip tone="ink">{"Work approach\\\\"}</Chip>
+              </div>
+              {BUILD_INTRO_SHORT.map((text) => (
                 <p key={text}>{text}</p>
               ))}
             </article>
@@ -107,6 +116,7 @@ export function BuildScene({ reduced }: { reduced: boolean }) {
               /* the CTA is only reachable (Tab) once its slide is shown; off-slide it sat clipped and invisible */
               inert={current !== SLIDE_COUNT - 1}
             >
+              <RubikTrace />
               <CtaChip to="/services" label="See our services" arrow={"↗"} />
             </article>
           </div>
