@@ -43,6 +43,8 @@ export interface DeckSlide {
   partial?: boolean;
   /** P2 CORR03: the held lockup steps away on this slide (it carries its own) */
   unmarked?: boolean;
+  /** R10 M5 (images 5, 6): the next chevron steps away on this slide */
+  noNext?: boolean;
 }
 
 const MOVE_MS = MOTION.deck; // N6 R2 paced reading: was 800 (global.css --cc-move follows)
@@ -322,7 +324,7 @@ export function CcosDeck({
         className="cc-deck__next"
         aria-label="Next slide"
         onClick={() => step(1)}
-        hidden={current >= count - 1}
+        hidden={current >= count - 1 || slides[current]?.noNext}
       >
         v
       </button>

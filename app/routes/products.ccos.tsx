@@ -9,6 +9,7 @@ import {
   CcosLocalSlide,
   CcosMapSlide,
   CcosModularSlide,
+  useWide,
 } from "../components/ccos/CcosSlides";
 import { CCOS_DEFAULT_CORE, type CcosCoreId } from "../data/ccosContent";
 import { useMotionPolicy } from "../motion/reducedMotion";
@@ -38,9 +39,14 @@ export function meta() {
 
    P2 CORR03 (OPERATOR): the CC.OS lockup stays top-centre from slide 2 on
    (the deck's `mark`); slides 3-6 know whether they are current (the map's
-   walk, the cards and the animations run only then). */
+   walk, the cards and the animations run only then).
+
+   R10 M5 (images 5-7): on phones the explainer keeps the deck's top mark (its
+   card carousel has no own wordmark) and drops the next chevron; desktop is
+   unchanged (unmarked, its list carries the wordmark). */
 export default function ProductsCcos() {
   const { reduced } = useMotionPolicy();
+  const wide = useWide();
   const [core, setCore] = useState<CcosCoreId>(CCOS_DEFAULT_CORE);
 
   const slides: DeckSlide[] = [
@@ -60,7 +66,8 @@ export default function ProductsCcos() {
     {
       key: "explainer",
       label: "The products",
-      unmarked: true,
+      unmarked: wide,
+      noNext: !wide,
       content: (current) => <CcosExplainerSlide current={current} reduced={reduced} selected={core} onSelect={setCore} />,
     },
     { key: "footer", label: "Footer", content: <SiteFooter />, partial: true },

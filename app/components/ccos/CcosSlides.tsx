@@ -55,8 +55,8 @@ export function CcosIntroSlide() {
   );
 }
 
-/* the desktop layout (>= 1024, the deck's breakpoint) */
-function useWide() {
+/* the desktop layout (>= 1024, the deck's breakpoint); R10 M5: the route reads it too */
+export function useWide() {
   /* N4 H2/H4: read the breakpoint on the first render; true when there is no window */
   return useMedia(BREAKPOINTS.desktop, true);
 }
@@ -418,7 +418,9 @@ function barTone(hex: string): "light" | "ink" {
 /* R8 M4 (OPERATOR, Frame 704): the phone carousel. Same mechanics as Studio's
    BuildScene: the index lives here (derived from the shared core), useRailSwipe
    is the finger, CSS places each card from --n / --i / --drag (R9 M8 cover-flow), Left/Right on the
-   focused track, seven dots. */
+   focused track, seven dots. R10 M5 (image 7): no own wordmark; the deck's
+   top mark shows here as on every other slide (the route unmarks the
+   explainer only when wide). */
 function CcosExplainerCards({
   reduced,
   selected,
@@ -443,7 +445,6 @@ function CcosExplainerCards({
   };
   return (
     <div className="cc-frame cc-explainer cc-explainer--cards">
-      <CcosWordmark className="cc-explainer__mark" />
       <h2 className="cc-explainer__title">Know more about each core</h2>
       <div className="cc-excar" ref={swipe.ref} style={swipe.style}>
         <div className="cc-excar__viewport">

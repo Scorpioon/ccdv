@@ -4631,14 +4631,23 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
 
   /* 6 — R8 M4 (OPERATOR, Frame 704): a carousel of seven floppy cards (the
      chips and the tap-to-open card went). Same mechanics as Studio's Build
-     rail (.bu__cards): the viewport clips at the content column; the track
+     rail (.bu__cards): the viewport clipped at the content column (R10 M5:
+     now at the screen's edges, below); the track
      is a cover-flow (R9 M8): every card sits centred in the track and is
      placed by its offset e = --n (its index) - --i (the core), spaced --step
      apart, plus --drag (the finger, useRailSwipe) so a swipe moves the
-     cards with the finger; the neighbours peek 20k at each side. */
+     cards with the finger. R10 M5: no own wordmark (the deck's top mark
+     shows); the frame spans the screen's width and pads its column by
+     --pad-x (the old --cc-m inset plus the old column padding, so the title
+     and the card keep the column), and the carousel bleeds back out by
+     --pad-x, so the neighbours peek out to the screen edges, unclipped. */
   .cc-explainer { overflow: hidden; justify-content: safe center; }
-  .cc-explainer__mark { width: calc(160 * var(--k)); align-self: center; }
-  .cc-explainer--cards { gap: calc(16 * var(--k)); }
+  .cc-explainer--cards {
+    --pad-x: calc(var(--cc-m) + max(calc(18 * var(--k)), calc((100cqw - 334 * var(--k)) / 2)));
+    inset-inline: 0;
+    padding-inline: var(--pad-x);
+    gap: calc(16 * var(--k));
+  }
   .cc-explainer__title {
     align-self: stretch;
     margin: 0;
@@ -4649,16 +4658,14 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
     line-height: calc(20 * var(--k));
     text-align: center;
   }
-  /* the viewport reaches 12k past the column into the frame's side margin (the
-     margin is at least 18k) so the neighbours have room to peek */
+  /* R10 M5: the viewport spans the screen (it was the column plus 12k a side) */
   .cc-excar {
     --step: calc(262 * var(--k));
-    --peek: calc(20 * var(--k));
     flex: 1 1 auto;
     min-height: 0;
     display: flex;
     flex-direction: column;
-    margin-inline: calc(-12 * var(--k));
+    margin-inline: calc(-1 * var(--pad-x));
     touch-action: pan-y;
   }
   .cc-excar__viewport { position: relative; flex: 1 1 auto; min-height: 0; overflow-x: clip; }
@@ -4667,7 +4674,9 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
   .cc-excar__track:focus { outline: none; }
   .cc-excar__track:focus-visible { outline: 1px solid var(--ccdv-panel); outline-offset: -2px; }
   /* the floppy card: rounded, no notch. Flat by default (reduced motion): a
-     plain slide, the neighbours dimmed at the sides. */
+     plain slide, the neighbours dimmed at the sides. R10 M5: its width is
+     unchanged, the column less 8k a side (was the 12k-wider viewport less a
+     20k peek a side), capped at 340k. */
   .cc-fl {
     --e: calc(var(--n, 0) - var(--i, 0));
     position: absolute;
@@ -4679,7 +4688,7 @@ html:has(.r11--ccos) .site-shell { min-height: 0; }
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
-    width: min(calc(100% - 2 * var(--peek)), calc(340 * var(--k)));
+    width: min(calc(100% - 2 * var(--pad-x) - 16 * var(--k)), calc(340 * var(--k)));
     min-height: 0;
     overflow: hidden;
     border-radius: calc(12 * var(--k));
